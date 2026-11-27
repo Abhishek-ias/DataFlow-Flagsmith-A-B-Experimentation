@@ -17,6 +17,9 @@ app.use(express.json());
 
 // ── Security & Formatting Helpers ────────────────────────────────────────────
 const UID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const BOT_UA_RE = /bot|googlebot|crawler|spider|robot|crawling|headless/i;
+const isBot = (ua) => BOT_UA_RE.test(ua || '');
+
 const COOKIE = {
   maxAge: 30 * 864e5, // 30 days
   httpOnly: true,
@@ -65,6 +68,23 @@ function logRealEvent(type, identifier) {
 
 // ── Route: Main Landing Page ──────────────────────────────────────────────────
 app.get('/', async (req, res) => {
+  const userAgent = req.headers['user-agent'] || '';
+
+  // Bot filtering: Exclude crawlers from telemetry and cookie assignment
+  if (isBot(userAgent)) {
+    return res.send(renderHTML({
+      userId: 'bot-crawler-session',
+      variantKey: 'control',
+      buttonText: 'Get Started',
+      isEnrolled: false,
+      flagReason: 'BOT_EXCLUDED',
+      alreadyClicked: false,
+      appStats,
+      realEventLog,
+      simulationEnabled: false,
+    }));
+  }
+
   let userId = req.cookies?.uid;
   let isNewUser = false;
 
@@ -85,7 +105,6 @@ app.get('/', async (req, res) => {
     const flag = await flagsmith.getExperimentFlag('button_copy_test', userId);
     if (flag && flag.enabled) {
       evaluationSuccess = true;
-      // Flagsmith returns "Start Free Trial" for variant_b, or "control"
       variantKey = flag.value === 'Start Free Trial' ? 'variant_b' : 'control';
       buttonText = variantKey === 'variant_b' ? 'Start Free Trial' : 'Get Started';
       isEnrolled = !!flag.experiment?.inExperiment;
@@ -96,14 +115,16 @@ app.get('/', async (req, res) => {
     flagReason = 'FALLBACK_CONTROL';
   }
 
-  // Count exposure only if flag evaluation succeeded and user is enrolled
+  // Count exactly one exposure per identity session (page reloads do not inflate counts)
+  const alreadyExposed = req.cookies?.exposed === '1';
   if (evaluationSuccess && isEnrolled) {
-    appStats[variantKey].exposures++;
+    if (!alreadyExposed) {
+      appStats[variantKey].exposures++;
+      logRealEvent('exposure', userId);
+    }
     res.cookie('exposed', '1', COOKIE);
     res.cookie('variant', variantKey, COOKIE);
-    logRealEvent('exposure', userId);
   } else {
-    // If evaluation failed or user is not enrolled, do not allow downstream conversion tracking
     res.cookie('exposed', '0', COOKIE);
   }
 
@@ -620,7 +641,7 @@ function renderHTML({
   </div>
   <div class="nav-links">
     <a href="#features">Features</a>
-    <a href="https://app.flagsmith.com/project/56827/environment/i9DYkVgUwWmiDsvJEA2nFx/experiments/1457" target="_blank" class="btn-nav-primary">Flagsmith Cloud ↗</a>
+    <a href="https://app.flagsmith.com/project/56827/environment/${esc(ENV_KEY)}/experiments/1457" target="_blank" class="btn-nav-primary">Flagsmith Cloud ↗</a>
   </div>
 </nav>
 
@@ -733,7 +754,7 @@ function renderHTML({
           : ''
       }
       <div id="sim-status"></div>
-      <a href="https://app.flagsmith.com/project/56827/environment/i9DYkVgUwWmiDsvJEA2nFx/experiments/1457" target="_blank" class="btn-judge" style="font-size: 0.75rem; opacity: 0.85;">View Cloud Dashboard ↗</a>
+      <a href="https://app.flagsmith.com/project/56827/environment/${esc(ENV_KEY)}/experiments/1457" target="_blank" class="btn-judge" style="font-size: 0.75rem; opacity: 0.85;">View Cloud Dashboard ↗</a>
     </div>
   </div>
 </div>

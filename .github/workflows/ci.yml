@@ -36,5 +36,6 @@ jobs:
 
       - name: Run Unit & Determinism Test Suite
         env:
-          FLAGSMITH_ENVIRONMENT_KEY: ${{ secrets.FLAGSMITH_ENVIRONMENT_KEY || 'i9DYkVgUwWmiDsvJEA2nFx' }}
+          FLAGSMITH_ENVIRONMENT_KEY: ${{ secrets.FLAGSMITH_ENVIRONMENT_KEY }}
+          DEMO_MODE: 'true'
         run: npm test
