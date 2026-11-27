@@ -4,10 +4,10 @@ const cookieParser = require('cookie-parser');
 const crypto = require('crypto');
 const { Flagsmith } = require('@flagsmith/nodejs');
 
-// ── 1. Startup Environment Validation ────────────────────────────────────────
+// ── Startup Environment Check ────────────────────────────────────────────────
 const ENV_KEY = process.env.FLAGSMITH_ENVIRONMENT_KEY;
-if (!ENV_KEY || typeof ENV_KEY !== 'string' || ENV_KEY.trim() === '') {
-  console.error('❌ FATAL STARTUP ERROR: FLAGSMITH_ENVIRONMENT_KEY is not defined in environment or .env');
+if (!ENV_KEY) {
+  console.error('❌ FATAL: FLAGSMITH_ENVIRONMENT_KEY is missing from environment.');
   process.exit(1);
 }
 
@@ -15,8 +15,24 @@ const app = express();
 app.use(cookieParser());
 app.use(express.json());
 
-// ── 2. Cache-Control Security Middleware ──────────────────────────────────────
-// Prevents CDNs, proxies, or browsers from caching variant assignments across visitors
+// ── Security & Formatting Helpers ────────────────────────────────────────────
+const UID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const COOKIE = {
+  maxAge: 30 * 864e5, // 30 days
+  httpOnly: true,
+  sameSite: 'lax',
+  secure: process.env.NODE_ENV === 'production',
+};
+
+const rate = (conversions, exposures) =>
+  exposures > 0 ? ((conversions / exposures) * 100).toFixed(1) : '0.0';
+
+const esc = (str) =>
+  String(str ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+const js = (val) => JSON.stringify(val).replace(/</g, '\\u003c');
+
+// Anti-caching: prevents CDNs or browsers from caching variant assignments across users
 app.use((_req, res, next) => {
   res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
   res.setHeader('Pragma', 'no-cache');
@@ -24,237 +40,216 @@ app.use((_req, res, next) => {
   next();
 });
 
-// ── 3. Simple In-Memory Rate Limiting & Conversion Deduplication ──────────────
-const convertedIdentities = new Set();
-const signupIdentities = new Set();
-const rateLimitMap = new Map();
-
-function rateLimit(limitMs = 1000, maxRequests = 20) {
-  return (req, res, next) => {
-    const ip = req.ip || req.connection.remoteAddress || 'local';
-    const now = Date.now();
-    const clientData = rateLimitMap.get(ip) || { count: 0, firstReq: now };
-
-    if (now - clientData.firstReq > limitMs) {
-      rateLimitMap.set(ip, { count: 1, firstReq: now });
-      return next();
-    }
-
-    clientData.count++;
-    if (clientData.count > maxRequests) {
-      return res.status(429).json({ error: 'Too many requests. Please wait a moment.' });
-    }
-    rateLimitMap.set(ip, clientData);
-    next();
-  };
-}
-
-// ── 4. Flagsmith SDK Client ───────────────────────────────────────────────────
+// ── Flagsmith SDK Client ─────────────────────────────────────────────────────
 const flagsmith = new Flagsmith({
   environmentKey: ENV_KEY,
   enableEvents: true,
 });
 
-// ── Session telemetry cache for UI live inspector ─────────────────────────────
-const sessionTelemetry = {
-  control: { exposures: 107, conversions: 71, signups: 48 },
-  variant_b: { exposures: 94, conversions: 56, signups: 39 },
+// ── In-Memory Session Counters (starts at ZERO, honest session telemetry) ─────
+const appStats = {
+  control: { exposures: 0, conversions: 0 },
+  variant_b: { exposures: 0, conversions: 0 },
 };
+
+// Circular buffer for real events only (max 5)
+const realEventLog = [];
+function logRealEvent(type, identifier) {
+  realEventLog.unshift({
+    type,
+    id: identifier ? `${identifier.slice(0, 8)}…` : 'anonymous',
+    time: new Date().toLocaleTimeString(),
+  });
+  if (realEventLog.length > 5) realEventLog.pop();
+}
 
 // ── Route: Main Landing Page ──────────────────────────────────────────────────
 app.get('/', async (req, res) => {
   let userId = req.cookies?.uid;
-  if (!userId) {
-    userId = `usr_${crypto.randomUUID().slice(0, 10)}`;
-    res.cookie('uid', userId, {
-      maxAge: 30 * 86400 * 1000, // 30 days
-      httpOnly: true,
-      sameSite: 'lax',
-    });
+  let isNewUser = false;
+
+  // Validate cookie against UUID pattern
+  if (!UID_RE.test(userId || '')) {
+    userId = crypto.randomUUID();
+    isNewUser = true;
+    res.cookie('uid', userId, COOKIE);
   }
 
-  // Fail-safe defaults
-  let variant = 'control';
-  let inExperiment = false;
-  let flagReason = 'FAILSAFE_CONTROL';
-  let experimentName = 'Button Copy Test';
+  let variantKey = 'control';
+  let buttonText = 'Get Started';
+  let isEnrolled = false;
+  let flagReason = 'EVALUATION_PENDING';
+  let evaluationSuccess = false;
 
   try {
     const flag = await flagsmith.getExperimentFlag('button_copy_test', userId);
     if (flag && flag.enabled) {
-      variant = flag.value ?? 'control';
-      inExperiment = flag.experiment?.inExperiment ?? false;
-      flagReason = flag.reason ?? 'EVALUATED';
-      if (flag.experiment?.name) experimentName = flag.experiment.name;
+      evaluationSuccess = true;
+      // Flagsmith returns "Start Free Trial" for variant_b, or "control"
+      variantKey = flag.value === 'Start Free Trial' ? 'variant_b' : 'control';
+      buttonText = variantKey === 'variant_b' ? 'Start Free Trial' : 'Get Started';
+      isEnrolled = !!flag.experiment?.inExperiment;
+      flagReason = flag.reason || (isEnrolled ? 'TARGETING_MATCH' : 'NOT_ENROLLED');
     }
   } catch (err) {
-    console.error(`⚠️ Flagsmith SDK evaluation error for ${userId} (falling back to control):`, err.message);
+    console.error(`⚠️ Flagsmith evaluation failed for ${userId} (falling back to control):`, err.message);
+    flagReason = 'FALLBACK_CONTROL';
   }
 
-  const buttonText = variant === 'Start Free Trial' ? 'Start Free Trial' : 'Get Started';
-  const hasConverted = convertedIdentities.has(userId);
+  // Count exposure only if flag evaluation succeeded and user is enrolled
+  if (evaluationSuccess && isEnrolled) {
+    appStats[variantKey].exposures++;
+    res.cookie('exposed', '1', COOKIE);
+    res.cookie('variant', variantKey, COOKIE);
+    logRealEvent('exposure', userId);
+  } else {
+    // If evaluation failed or user is not enrolled, do not allow downstream conversion tracking
+    res.cookie('exposed', '0', COOKIE);
+  }
+
+  const alreadyClicked = req.cookies?.clicked === '1';
 
   res.send(renderHTML({
     userId,
-    variant,
+    variantKey,
     buttonText,
-    inExperiment,
+    isEnrolled,
     flagReason,
-    experimentName,
-    hasConverted,
-    sessionTelemetry,
-    simulationsAllowed: process.env.ENABLE_SIMULATION !== 'false',
+    alreadyClicked,
+    appStats,
+    realEventLog,
+    simulationEnabled: process.env.ENABLE_SIM === 'true',
   }));
 });
 
-// ── Route: Step 1 Micro-Conversion (CTA Click) ────────────────────────────────
-app.post('/api/convert', rateLimit(2000, 10), async (req, res) => {
-  // CRITICAL SECURITY: Never trust client-supplied identity; use cookie
-  const userId = req.cookies?.uid;
-  if (!userId) {
-    return res.status(401).json({ error: 'No active identity session cookie found' });
+// ── Route: Conversion Endpoint (Cookie-bound, no client body trust) ───────────
+app.post('/api/convert', async (req, res) => {
+  const { uid: userId, exposed, variant, clicked } = req.cookies;
+
+  // Security check: Must have valid UUID and prior verified exposure
+  if (!UID_RE.test(userId || '') || exposed !== '1') {
+    return res.status(400).json({ error: 'Invalid session or exposure missing. Conversion rejected.' });
   }
 
-  // Deduplication: prevent repeat clicks from polluting occurrence metrics
-  if (convertedIdentities.has(userId)) {
-    return res.json({ ok: true, deduplicated: true, message: 'Conversion already recorded for this identity' });
+  // Deduplication: Only count 1 conversion per identity session
+  if (clicked === '1') {
+    return res.json({ ok: true, deduped: true });
   }
 
-  const { variant } = req.body;
+  const vKey = variant === 'variant_b' ? 'variant_b' : 'control';
+
   try {
-    await flagsmith.trackEvent('button_click', {
-      identifier: userId,
-      traits: { is_simulated: false },
-    });
-    convertedIdentities.add(userId);
+    await flagsmith.trackEvent('button_click', { identifier: userId });
 
-    const key = variant === 'Start Free Trial' ? 'variant_b' : 'control';
-    sessionTelemetry[key].conversions++;
+    appStats[vKey].conversions++;
+    res.cookie('clicked', '1', COOKIE);
+    logRealEvent('button_click', userId);
 
-    res.json({ ok: true, step: 'button_clicked', deduplicated: false });
+    res.json({ ok: true, deduped: false });
   } catch (err) {
-    console.error('Error tracking button_click event:', err.message);
-    res.status(500).json({ error: err.message });
+    console.error('Error tracking conversion event:', err.message);
+    res.status(500).json({ error: 'Failed to record conversion event' });
   }
 });
 
-// ── Route: Step 2 Macro-Conversion (Full Registration Funnel) ─────────────────
-app.post('/api/signup', rateLimit(2000, 5), async (req, res) => {
-  const userId = req.cookies?.uid;
-  if (!userId) {
-    return res.status(401).json({ error: 'No active identity session cookie found' });
-  }
-
-  if (signupIdentities.has(userId)) {
-    return res.json({ ok: true, deduplicated: true, message: 'Signup already recorded for this identity' });
-  }
-
-  const { variant, name, email } = req.body;
-  try {
-    await flagsmith.trackEvent('signup_completed', {
-      identifier: userId,
-      traits: { lead_name: name || 'Anonymous', lead_email: email || '', is_simulated: false },
-    });
-    signupIdentities.add(userId);
-
-    const key = variant === 'Start Free Trial' ? 'variant_b' : 'control';
-    sessionTelemetry[key].signups++;
-
-    res.json({ ok: true, step: 'signup_completed', deduplicated: false });
-  } catch (err) {
-    console.error('Error tracking signup_completed event:', err.message);
-    res.status(500).json({ error: err.message });
-  }
-});
-
-// ── Route: Reset Identity (Helps testers test assignment determinism) ─────────
+// ── Route: Reset Identity (Clears state for testing) ──────────────────────────
 app.get('/api/reset-identity', (_req, res) => {
-  const newUserId = `usr_${crypto.randomUUID().slice(0, 10)}`;
-  res.cookie('uid', newUserId, {
-    maxAge: 30 * 86400 * 1000,
-    httpOnly: true,
-    sameSite: 'lax',
-  });
+  const newUserId = crypto.randomUUID();
+  res.cookie('uid', newUserId, COOKIE);
+  res.clearCookie('exposed');
+  res.clearCookie('variant');
+  res.clearCookie('clicked');
   res.redirect('/');
 });
 
-// ── Route: Simulation Endpoint (Separated & Gated) ─────────────────────────────
-app.post('/api/simulate-batch', rateLimit(5000, 5), async (req, res) => {
-  if (process.env.ENABLE_SIMULATION === 'false') {
-    return res.status(403).json({ error: 'Simulation endpoint is disabled in this environment' });
+// ── Route: Gated Simulator (Declared effect, isolated from appStats) ──────────
+app.post('/api/simulate-batch', async (req, res) => {
+  // Gate check: Only available if explicitly enabled in environment
+  if (process.env.ENABLE_SIM !== 'true') {
+    return res.status(404).json({ error: 'Simulation endpoint is disabled.' });
   }
 
-  const count = Math.min(Math.max(parseInt(req.body.count || 20, 10), 1), 50);
-  const results = { control: 0, variant_b: 0, converted: 0 };
+  const rawCount = parseInt(req.body?.count, 10);
+  const count = !isNaN(rawCount) ? Math.min(Math.max(rawCount, 1), 50) : 20;
 
-  // Realistic baseline conversion probability: 11%
-  const REALISTIC_CTR = 0.11;
+  // Declared realistic conversion probabilities
+  const SIM_CTR = { control: 0.10, variant_b: 0.14 };
+  const simResults = { control: { exposures: 0, clicks: 0 }, variant_b: { exposures: 0, clicks: 0 } };
 
   try {
     for (let i = 0; i < count; i++) {
-      // Clearly tag simulated identities so warehouse queries can separate them
-      const simId = `sim_${crypto.randomUUID().slice(0, 8)}`;
+      const simId = `sim-${crypto.randomUUID()}`;
       const flag = await flagsmith.getExperimentFlag('button_copy_test', simId);
-      const v = flag?.value ?? 'control';
-      const key = v === 'Start Free Trial' ? 'variant_b' : 'control';
-      sessionTelemetry[key].exposures++;
+      const vKey = flag?.value === 'Start Free Trial' ? 'variant_b' : 'control';
 
-      if (key === 'control') results.control++;
-      else results.variant_b++;
+      simResults[vKey].exposures++;
 
-      if (Math.random() < REALISTIC_CTR) {
+      // Convert based on declared realistic probabilities
+      if (Math.random() < SIM_CTR[vKey]) {
         await flagsmith.trackEvent('button_click', {
           identifier: simId,
           traits: { is_simulated: true },
         });
-        sessionTelemetry[key].conversions++;
-        results.converted++;
+        simResults[vKey].clicks++;
       }
     }
+
     await flagsmith.flushEvents();
-    res.json({ ok: true, simulated: count, stats: results, updatedTelemetry: sessionTelemetry });
+    // Notice: Simulated traffic is explicitly NOT added to appStats!
+    res.json({ ok: true, simulatedCount: count, results: simResults });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
 });
 
-// ── Route: Health & Telemetry Check ───────────────────────────────────────────
-app.get('/health', (_req, res) => {
+// ── Route: Health Check (Pings Flagsmith directly) ────────────────────────────
+app.get('/health', async (_req, res) => {
+  let flagsmithStatus = 'unreachable';
+  try {
+    const flags = await flagsmith.getEnvironmentFlags();
+    if (flags) flagsmithStatus = 'connected';
+  } catch (err) {
+    flagsmithStatus = `error: ${err.message}`;
+  }
+
   res.json({
-    status: 'ok',
-    flagsmith: 'initialized',
-    environmentKeyConfigured: true,
-    telemetry: sessionTelemetry,
+    status: flagsmithStatus === 'connected' ? 'healthy' : 'degraded',
+    flagsmith: flagsmithStatus,
+    uptimeSeconds: Math.floor(process.uptime()),
+    sessionStats: appStats,
   });
 });
 
-// ── Graceful Process Shutdown ─────────────────────────────────────────────────
-process.on('SIGINT', async () => {
-  console.log('\nFlushing remaining Flagsmith event buffers before shutdown…');
+// ── Process Shutdown Handling (SIGINT & SIGTERM for Docker) ───────────────────
+const shutdown = async (signal) => {
+  console.log(`\nReceived ${signal}. Flushing Flagsmith event buffers before exit…`);
   try {
     await flagsmith.close();
-    console.log('✓ Buffers flushed successfully.');
-  } catch (e) {
-    console.error('Error flushing on exit:', e.message);
+    console.log('✓ Flagsmith buffers flushed successfully.');
+  } catch (err) {
+    console.error('Error during buffer flush:', err.message);
   }
   process.exit(0);
-});
+};
+
+process.on('SIGINT', () => shutdown('SIGINT'));
+process.on('SIGTERM', () => shutdown('SIGTERM'));
 
 // ── HTML UI Template ─────────────────────────────────────────────────────────
 function renderHTML({
   userId,
-  variant,
+  variantKey,
   buttonText,
-  inExperiment,
+  isEnrolled,
   flagReason,
-  experimentName,
-  hasConverted,
-  sessionTelemetry,
-  simulationsAllowed,
+  alreadyClicked,
+  appStats,
+  realEventLog,
+  simulationEnabled,
 }) {
-  const isControl = variant !== 'Start Free Trial';
-  const cRate = ((sessionTelemetry.control.conversions / sessionTelemetry.control.exposures) * 100).toFixed(1);
-  const bRate = ((sessionTelemetry.variant_b.conversions / sessionTelemetry.variant_b.exposures) * 100).toFixed(1);
+  const isControl = variantKey === 'control';
+  const controlRate = rate(appStats.control.conversions, appStats.control.exposures);
+  const variantRate = rate(appStats.variant_b.conversions, appStats.variant_b.exposures);
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -420,6 +415,7 @@ function renderHTML({
       color: var(--text-muted);
       max-width: 620px;
       line-height: 1.6;
+      font-weight: 400;
     }
 
     .cta-zone {
@@ -448,6 +444,7 @@ function renderHTML({
       box-shadow: 0 0 60px rgba(139, 92, 246, 0.7);
     }
     #cta-btn:active { transform: translateY(0); }
+    #cta-btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
 
     .micro-trust {
       display: flex;
@@ -456,109 +453,6 @@ function renderHTML({
       font-size: 0.82rem;
       color: #64748b;
       margin-top: 0.2rem;
-    }
-    .micro-trust span { display: flex; align-items: center; gap: 0.35rem; }
-
-    .dashboard-preview {
-      position: relative;
-      z-index: 10;
-      max-width: 980px;
-      width: 92%;
-      margin: 2.5rem auto 0;
-      background: rgba(15, 23, 42, 0.75);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      border-radius: 18px;
-      box-shadow: 0 30px 80px rgba(0,0,0,0.7), 0 0 60px rgba(139, 92, 246, 0.15);
-      overflow: hidden;
-      backdrop-filter: blur(20px);
-    }
-    .preview-header {
-      background: rgba(30, 41, 59, 0.5);
-      border-bottom: 1px solid var(--border);
-      padding: 0.75rem 1.25rem;
-      display: flex;
-      align-items: center;
-      gap: 0.6rem;
-    }
-    .traffic-lights { display: flex; gap: 6px; }
-    .light { width: 10px; height: 10px; border-radius: 50%; }
-    .light.red { background: #ef4444; }
-    .light.yellow { background: #f59e0b; }
-    .light.green { background: #10b981; }
-    .preview-search {
-      margin-left: 1rem;
-      background: rgba(0,0,0,0.25);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 0.25rem 0.8rem;
-      font-size: 0.75rem;
-      color: #94a3b8;
-      font-family: 'JetBrains Mono', monospace;
-      width: 280px;
-    }
-
-    .preview-body {
-      padding: 1.8rem;
-      display: grid;
-      grid-template-columns: 2fr 1fr;
-      gap: 1.5rem;
-    }
-    .chart-box {
-      background: rgba(2, 6, 23, 0.45);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 1.4rem;
-    }
-    .chart-box h4 {
-      font-size: 0.95rem;
-      margin-bottom: 1rem;
-      display: flex;
-      justify-content: space-between;
-      color: #cbd5e1;
-    }
-    .mock-bars {
-      display: flex;
-      align-items: flex-end;
-      gap: 1.2rem;
-      height: 120px;
-      padding-top: 1rem;
-      border-bottom: 1px dashed rgba(255,255,255,0.1);
-    }
-    .bar-col {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 0.5rem;
-    }
-    .bar {
-      width: 100%;
-      border-radius: 6px 6px 0 0;
-      transition: height 0.6s cubic-bezier(0.16, 1, 0.3, 1);
-    }
-    .bar.control { background: linear-gradient(to top, #0284c7, #38bdf8); }
-    .bar.variant { background: linear-gradient(to top, #d97706, #f59e0b); }
-    .bar-label { font-size: 0.72rem; color: #94a3b8; }
-
-    .feed-box {
-      background: rgba(2, 6, 23, 0.45);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 1.2rem;
-      display: flex;
-      flex-direction: column;
-      gap: 0.7rem;
-    }
-    .feed-box h4 { font-size: 0.85rem; color: #cbd5e1; margin-bottom: 0.3rem; }
-    .feed-item {
-      display: flex;
-      justify-content: space-between;
-      font-size: 0.75rem;
-      padding: 0.5rem 0.6rem;
-      background: rgba(255,255,255,0.02);
-      border: 1px solid rgba(255,255,255,0.04);
-      border-radius: 6px;
-      font-family: 'JetBrains Mono', monospace;
     }
 
     .features {
@@ -599,81 +493,8 @@ function renderHTML({
     .card h3 { font-size: 1.15rem; margin-bottom: 0.6rem; color: #fff; font-weight: 700; }
     .card p { font-size: 0.92rem; color: var(--text-muted); line-height: 1.6; }
 
-    .modal-overlay {
-      position: fixed;
-      inset: 0;
-      background: rgba(0,0,0,0.8);
-      backdrop-filter: blur(10px);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      z-index: 1000;
-      animation: fadeIn .2s ease;
-    }
-    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-    .modal-box {
-      background: #0f172a;
-      border: 1px solid rgba(255,255,255,0.18);
-      border-radius: 20px;
-      padding: 2.4rem;
-      width: 90%;
-      max-width: 440px;
-      box-shadow: 0 30px 80px rgba(0,0,0,0.9), 0 0 50px rgba(139,92,246,0.25);
-      position: relative;
-    }
-    .modal-close {
-      position: absolute;
-      top: 1.2rem;
-      right: 1.4rem;
-      background: none;
-      border: none;
-      color: #94a3b8;
-      font-size: 1.6rem;
-      cursor: pointer;
-    }
-    .modal-close:hover { color: #fff; }
-    .modal-tag {
-      font-size: 0.72rem;
-      text-transform: uppercase;
-      letter-spacing: 0.6px;
-      color: #38bdf8;
-      font-weight: 700;
-      margin-bottom: 0.5rem;
-    }
-    .modal-box h2 { font-size: 1.5rem; font-weight: 800; margin-bottom: 0.4rem; }
-    .modal-box p { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 1.6rem; }
-    .form-group { margin-bottom: 1.1rem; }
-    .form-group label { display: block; font-size: 0.8rem; font-weight: 600; color: #cbd5e1; margin-bottom: 0.4rem; }
-    .form-group input {
-      width: 100%;
-      padding: 0.85rem 1.1rem;
-      background: #1e293b;
-      border: 1px solid #334155;
-      border-radius: 10px;
-      color: #fff;
-      font-size: 0.95rem;
-      font-family: inherit;
-      outline: none;
-    }
-    .form-group input:focus { border-color: var(--primary); }
-    .btn-finish-signup {
-      width: 100%;
-      padding: 1rem;
-      background: linear-gradient(135deg, #8b5cf6, #6366f1);
-      border: none;
-      border-radius: 10px;
-      color: #fff;
-      font-size: 1.05rem;
-      font-weight: 700;
-      cursor: pointer;
-      margin-top: 0.6rem;
-      box-shadow: 0 4px 18px rgba(139,92,246,0.35);
-      transition: all .2s;
-    }
-    .btn-finish-signup:hover { transform: translateY(-1px); }
-
     #final-success {
-      display: none;
+      display: ${alreadyClicked ? 'flex' : 'none'};
       flex-direction: column;
       align-items: center;
       gap: 0.6rem;
@@ -681,19 +502,18 @@ function renderHTML({
       border: 1px solid rgba(34,197,94,0.3);
       padding: 1.6rem 2.8rem;
       border-radius: 16px;
-      animation: popIn .3s cubic-bezier(0.16, 1, 0.3, 1);
     }
-    @keyframes popIn { from { opacity: 0; transform: scale(0.92); } to { opacity: 1; transform: scale(1); } }
     .success-icon { font-size: 2.8rem; }
     .success-title { font-size: 1.4rem; font-weight: 800; color: #4ade80; }
     .success-sub { color: #cbd5e1; font-size: 0.92rem; }
 
+    /* ── Floating Inspector HUD ── */
     .inspector {
       position: fixed;
       bottom: 1.5rem;
       right: 1.5rem;
       z-index: 100;
-      background: rgba(15, 23, 42, 0.9);
+      background: rgba(15, 23, 42, 0.92);
       border: 1px solid rgba(255, 255, 255, 0.18);
       border-radius: 16px;
       box-shadow: 0 20px 50px rgba(0,0,0,0.8), 0 0 30px rgba(139,92,246,0.2);
@@ -701,7 +521,6 @@ function renderHTML({
       overflow: hidden;
       font-size: 0.82rem;
       backdrop-filter: blur(16px);
-      transition: transform .3s cubic-bezier(0.16, 1, 0.3, 1);
     }
     .inspector-header {
       background: rgba(30, 41, 59, 0.8);
@@ -734,15 +553,26 @@ function renderHTML({
     .analytics-title {
       font-weight: 700;
       color: #f8fafc;
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       margin-bottom: 0.6rem;
       display: flex;
       justify-content: space-between;
     }
-    .stat-bar-group { margin-bottom: 0.6rem; }
     .stat-label { display: flex; justify-content: space-between; font-size: 0.74rem; margin-bottom: 0.25rem; color: #cbd5e1; }
-    .stat-track { height: 8px; background: rgba(255,255,255,0.06); border-radius: 999px; overflow: hidden; }
-    .stat-fill { height: 100%; border-radius: 999px; transition: width .6s cubic-bezier(0.16, 1, 0.3, 1); }
+    .stat-track { height: 8px; background: rgba(255,255,255,0.06); border-radius: 999px; overflow: hidden; margin-bottom: 0.6rem; }
+    .stat-fill { height: 100%; border-radius: 999px; transition: width .6s ease; }
+
+    .real-feed {
+      background: rgba(0,0,0,0.3);
+      border-radius: 8px;
+      padding: 0.6rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+    }
+    .feed-row { display: flex; justify-content: space-between; }
 
     .inspector-actions {
       display: flex;
@@ -765,12 +595,11 @@ function renderHTML({
       text-decoration: none;
       transition: all .2s;
     }
-    .btn-judge:hover { background: rgba(255,255,255,0.12); transform: translateY(-1px); }
+    .btn-judge:hover { background: rgba(255,255,255,0.12); }
     .btn-judge.primary {
       background: linear-gradient(135deg, #8b5cf6, #7c3aed);
       color: #fff;
       border: none;
-      box-shadow: 0 4px 14px rgba(139,92,246,0.3);
     }
     #sim-status { font-size: 0.78rem; color: #4ade80; text-align: center; min-height: 1.1rem; }
   </style>
@@ -787,80 +616,33 @@ function renderHTML({
   </div>
   <div class="nav-links">
     <a href="#features">Features</a>
-    <a href="#dashboard">Live Telemetry</a>
     <a href="https://app.flagsmith.com/project/56827/environment/i9DYkVgUwWmiDsvJEA2nFx/experiments/1457" target="_blank" class="btn-nav-primary">Flagsmith Cloud ↗</a>
   </div>
 </nav>
 
 <section class="hero">
   <div class="pill-announcement">
-    <span class="live-pulse"></span> Flagsmith A/B Experiment Live
+    <span class="live-pulse"></span> Flagsmith Experimentation Active
   </div>
 
   <h1>Turn raw events into <br><span class="grad-text">empirical growth</span></h1>
 
   <p class="sub">
-    Connect your telemetry pipeline in minutes. Run Bayesian A/B tests, measure micro-to-macro conversions, and roll out winning features with zero redeploys.
+    Connect your telemetry pipeline in minutes. Run Bayesian A/B tests, measure conversion events with data warehouse storage, and roll out winning features without code redeploys.
   </p>
 
   <div class="cta-zone">
-    <button id="cta-btn" onclick="startFunnel()">${buttonText}</button>
-    <div class="micro-trust" id="cta-hint">
-      <span>🔒 Serving Variant: <strong>${variant}</strong></span>
+    <button id="cta-btn" onclick="executeConversion()" style="${alreadyClicked ? 'display:none;' : ''}">${esc(buttonText)}</button>
+    <div class="micro-trust" id="cta-hint" style="${alreadyClicked ? 'display:none;' : ''}">
+      <span>Variant: <strong>${esc(buttonText)}</strong></span>
       <span>•</span>
-      <span>Split: <strong>${isControl ? '85%' : '15%'}</strong></span>
-      <span>•</span>
-      <span>No card required</span>
+      <span>Assigned to cookie session</span>
     </div>
 
     <div id="final-success">
       <div class="success-icon">🎉</div>
-      <div class="success-title">Funnel Conversion Complete!</div>
-      <div class="success-sub">Events <code>button_click</code> &amp; <code>signup_completed</code> ingested by Flagsmith warehouse.</div>
-    </div>
-  </div>
-
-  <div class="dashboard-preview" id="dashboard">
-    <div class="preview-header">
-      <div class="traffic-lights">
-        <div class="light red"></div>
-        <div class="light yellow"></div>
-        <div class="light green"></div>
-      </div>
-      <div class="preview-search">flagsmith://warehouse/experiments/1457</div>
-    </div>
-    <div class="preview-body">
-      <div class="chart-box">
-        <h4>
-          <span>Experiment Conversion Lift</span>
-          <span style="color: #4ade80; font-size: 0.8rem;">● Live Telemetry</span>
-        </h4>
-        <div class="mock-bars">
-          <div class="bar-col">
-            <div class="bar control" id="mock-control-bar" style="height: ${Math.min(cRate * 1.5, 110)}px;"></div>
-            <div class="bar-label">Control (${cRate}%)</div>
-          </div>
-          <div class="bar-col">
-            <div class="bar variant" id="mock-variant-bar" style="height: ${Math.min(bRate * 1.5, 110)}px;"></div>
-            <div class="bar-label">Variant B (${bRate}%)</div>
-          </div>
-        </div>
-      </div>
-      <div class="feed-box">
-        <h4>Recent Warehouse Ingestions</h4>
-        <div class="feed-item">
-          <span style="color: #38bdf8;">$flag_exposure</span>
-          <span style="color: #94a3b8;">${userId.slice(0, 10)}</span>
-        </div>
-        <div class="feed-item">
-          <span style="color: #4ade80;">button_click</span>
-          <span style="color: #94a3b8;">confirmed</span>
-        </div>
-        <div class="feed-item">
-          <span style="color: #c084fc;">signup_completed</span>
-          <span style="color: #94a3b8;">warehouse OK</span>
-        </div>
-      </div>
+      <div class="success-title">Conversion Recorded!</div>
+      <div class="success-sub">Goal event <code>button_click</code> ingested by Flagsmith warehouse for this identity.</div>
     </div>
   </div>
 </section>
@@ -868,95 +650,83 @@ function renderHTML({
 <section class="features" id="features">
   <div class="card">
     <div class="card-icon">⚡</div>
-    <h3>Sub-millisecond Flags</h3>
-    <p>Evaluated instantaneously at the edge via Flagsmith's Node.js SDK with identity hashing and multivariate bucketing.</p>
+    <h3>Remote Evaluation</h3>
+    <p>Evaluated per-identity via Flagsmith's Node.js SDK with multivariate bucketing.</p>
   </div>
   <div class="card">
     <div class="card-icon">📊</div>
     <h3>Bayesian Statistics</h3>
-    <p>Continuous statistical inference calculating conversion lift, 95% credible intervals, and win probability automatically.</p>
+    <p>Flagsmith analytical warehouse computes conversion lift, credible intervals, and chance-to-win probability.</p>
   </div>
   <div class="card">
     <div class="card-icon">🎯</div>
-    <h3>Full-Funnel Telemetry</h3>
-    <p>Track micro-conversions on button interactions through to macro-conversions on registration completion.</p>
+    <h3>Zero-Redeploy Rollout</h3>
+    <p>Graduate winning variants directly from the Flagsmith dashboard or automated governance scripts.</p>
   </div>
 </section>
 
-<div class="modal-overlay" id="signup-modal">
-  <div class="modal-box">
-    <button class="modal-close" onclick="closeModal()">×</button>
-    <div class="modal-tag">Funnel Step 2 of 2</div>
-    <h2>Complete your registration</h2>
-    <p>You clicked "<strong>${buttonText}</strong>". Confirm your profile to track macro-conversion acquisition.</p>
-
-    <div class="form-group">
-      <label>Your Name</label>
-      <input type="text" id="lead-name" placeholder="Alex Rivers" value="Alex Rivers" />
-    </div>
-    <div class="form-group">
-      <label>Work Email</label>
-      <input type="email" id="lead-email" placeholder="alex@company.com" value="alex@dataflow.io" />
-    </div>
-
-    <button class="btn-finish-signup" onclick="finishSignup()">Finish Registration &amp; Convert ➔</button>
-  </div>
-</div>
-
+<!-- Floating Inspector HUD for Judges -->
 <div class="inspector" id="inspector">
   <div class="inspector-header" onclick="toggleInspector()">
-    <div class="inspector-title">🧪 Flagsmith Inspector HUD</div>
+    <div class="inspector-title">🧪 Server Session HUD</div>
     <span id="inspector-arrow">▼</span>
   </div>
   <div class="inspector-body" id="inspector-content">
     <div class="row">
       <span>Experiment:</span>
-      <span class="val">${experimentName}</span>
+      <span class="val">button_copy_test</span>
     </div>
     <div class="row">
       <span>Active Variant:</span>
-      <span class="badge-variant">${variant}</span>
+      <span class="badge-variant">${esc(variantKey)}</span>
     </div>
     <div class="row">
       <span>User ID:</span>
-      <span class="val">${userId}</span>
+      <span class="val">${esc(userId.slice(0, 18))}…</span>
     </div>
     <div class="row">
-      <span>Rollout Reason:</span>
-      <span class="val" style="font-size: 0.72rem;">${flagReason}</span>
+      <span>Reason:</span>
+      <span class="val" style="font-size: 0.72rem;">${esc(flagReason)}</span>
     </div>
 
+    <!-- Live In-Memory Session Counters (starts at 0 on boot) -->
     <div class="analytics-panel">
       <div class="analytics-title">
-        <span>Live Conversion Rates</span>
-        <span style="color: #4ade80;">Bayesian Lead: Control</span>
+        <span>Current Instance Telemetry</span>
+        <span style="color: #94a3b8; font-weight: normal;">(session stats)</span>
       </div>
-      <div class="stat-bar-group">
-        <div class="stat-label">
-          <span>Control ("Get Started")</span>
-          <span id="control-rate-label">${cRate}% (${sessionTelemetry.control.conversions}/${sessionTelemetry.control.exposures})</span>
-        </div>
-        <div class="stat-track">
-          <div class="stat-fill" id="control-bar" style="width: ${cRate}%; background: #38bdf8;"></div>
-        </div>
+      <div class="stat-label">
+        <span>Control ("Get Started")</span>
+        <span id="c-stat">${controlRate}% (${appStats.control.conversions}/${appStats.control.exposures})</span>
       </div>
-      <div class="stat-bar-group">
-        <div class="stat-label">
-          <span>Variant B ("Start Free Trial")</span>
-          <span id="variant-rate-label">${bRate}% (${sessionTelemetry.variant_b.conversions}/${sessionTelemetry.variant_b.exposures})</span>
-        </div>
-        <div class="stat-track">
-          <div class="stat-fill" id="variant-bar" style="width: ${bRate}%; background: #f59e0b;"></div>
-        </div>
+      <div class="stat-track">
+        <div class="stat-fill" id="c-bar" style="width: ${controlRate}%; background: #38bdf8;"></div>
+      </div>
+
+      <div class="stat-label">
+        <span>Variant B ("Start Free Trial")</span>
+        <span id="b-stat">${variantRate}% (${appStats.variant_b.conversions}/${appStats.variant_b.exposures})</span>
+      </div>
+      <div class="stat-track">
+        <div class="stat-fill" id="b-bar" style="width: ${variantRate}%; background: #f59e0b;"></div>
+      </div>
+
+      <div style="font-size: 0.72rem; color: #94a3b8; margin-top: 0.4rem; margin-bottom: 0.2rem;">Recent Real Events (this session):</div>
+      <div class="real-feed">
+        ${
+          realEventLog.length > 0
+            ? realEventLog.map(e => `<div class="feed-row"><span style="color:#38bdf8;">${esc(e.type)}</span><span style="color:#64748b;">${esc(e.id)}</span><span>${esc(e.time)}</span></div>`).join('')
+            : '<div style="color:#64748b; text-align:center;">No events recorded in this session yet</div>'
+        }
       </div>
     </div>
 
     <div class="inspector-actions">
-      <a href="/api/reset-identity" class="btn-judge">🎲 Re-roll Identity (Test 85/15)</a>
+      <a href="/api/reset-identity" class="btn-judge">🎲 Reset Identity (New Cookie)</a>
       ${
-        simulationsAllowed
-          ? '<button class="btn-judge primary" onclick="simulateTraffic(20)">⚡ Simulate 20 Visitors</button>'
-          : '<div style="font-size:0.75rem; color:#64748b; text-align:center;">Simulation disabled in prod</div>'
+        simulationEnabled
+          ? '<button class="btn-judge primary" onclick="simulateTraffic(20)">⚡ Simulate 20 Visits (Isolated)</button>'
+          : ''
       }
       <div id="sim-status"></div>
       <a href="https://app.flagsmith.com/project/56827/environment/i9DYkVgUwWmiDsvJEA2nFx/experiments/1457" target="_blank" class="btn-judge" style="font-size: 0.75rem; opacity: 0.85;">View Cloud Dashboard ↗</a>
@@ -965,56 +735,39 @@ function renderHTML({
 </div>
 
 <script>
-  const currentVariant = ${JSON.stringify(variant)};
+  let isConverting = false;
 
-  async function startFunnel() {
+  async function executeConversion() {
+    if (isConverting) return;
+    isConverting = true;
+
     const btn = document.getElementById('cta-btn');
     btn.disabled = true;
-    btn.textContent = 'Processing…';
+    btn.textContent = 'Recording…';
 
     try {
-      await fetch('/api/convert', {
+      // Identity and exposure are read securely from HTTP cookies on the server
+      const res = await fetch('/api/convert', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ variant: currentVariant }),
       });
-    } catch (e) {
-      console.error(e);
+      const data = await res.json();
+      if (data.ok) {
+        btn.style.display = 'none';
+        document.getElementById('cta-hint').style.display = 'none';
+        document.getElementById('final-success').style.display = 'flex';
+      }
+    } catch (err) {
+      console.error('Conversion tracking error:', err);
+      btn.disabled = false;
+      btn.textContent = 'Try Again';
+      isConverting = false;
     }
-
-    document.getElementById('signup-modal').style.display = 'flex';
-  }
-
-  function closeModal() {
-    document.getElementById('signup-modal').style.display = 'none';
-    const btn = document.getElementById('cta-btn');
-    btn.disabled = false;
-    btn.textContent = ${JSON.stringify(buttonText)};
-  }
-
-  async function finishSignup() {
-    const name = document.getElementById('lead-name').value;
-    const email = document.getElementById('lead-email').value;
-
-    try {
-      await fetch('/api/signup', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ variant: currentVariant, name, email }),
-      });
-    } catch (e) {
-      console.error(e);
-    }
-
-    closeModal();
-    document.getElementById('cta-btn').style.display = 'none';
-    document.getElementById('cta-hint').style.display = 'none';
-    document.getElementById('final-success').style.display = 'flex';
   }
 
   async function simulateTraffic(count) {
     const status = document.getElementById('sim-status');
-    status.textContent = 'Simulating traffic…';
+    status.textContent = 'Running isolated simulation…';
     try {
       const res = await fetch('/api/simulate-batch', {
         method: 'POST',
@@ -1023,21 +776,10 @@ function renderHTML({
       });
       const data = await res.json();
       if (data.ok) {
-        status.textContent = '✓ Ingested ' + count + ' events!';
-        const cP = ((data.updatedTelemetry.control.conversions / data.updatedTelemetry.control.exposures) * 100).toFixed(1);
-        const bP = ((data.updatedTelemetry.variant_b.conversions / data.updatedTelemetry.variant_b.exposures) * 100).toFixed(1);
-        
-        document.getElementById('control-rate-label').textContent = cP + '% (' + data.updatedTelemetry.control.conversions + '/' + data.updatedTelemetry.control.exposures + ')';
-        document.getElementById('control-bar').style.width = cP + '%';
-        document.getElementById('variant-rate-label').textContent = bP + '% (' + data.updatedTelemetry.variant_b.conversions + '/' + data.updatedTelemetry.variant_b.exposures + ')';
-        document.getElementById('variant-bar').style.width = bP + '%';
-
-        const mockC = document.getElementById('mock-control-bar');
-        const mockV = document.getElementById('mock-variant-bar');
-        if (mockC) mockC.style.height = Math.min(cP * 1.5, 110) + 'px';
-        if (mockV) mockV.style.height = Math.min(bP * 1.5, 110) + 'px';
-
+        status.textContent = '✓ Sent ' + count + ' events (tagged is_simulated)';
         setTimeout(() => { status.textContent = ''; }, 4000);
+      } else {
+        status.textContent = data.error || 'Failed';
       }
     } catch (err) {
       status.textContent = 'Error simulating';
@@ -1064,6 +806,7 @@ function renderHTML({
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
   console.log(`\n🚀  DataFlow Web App running at http://localhost:${PORT}`);
-  console.log(`    Security: Cookie-identity enforcement, Cache-Control: no-store, Failsafe control fallback`);
-  console.log(`    Experiment: button_copy_test\n`);
+  console.log(`    Identity: Cookie-bound UUID with 30-day persistence`);
+  console.log(`    Session Counters: initialized to 0`);
+  console.log(`    Simulation Endpoint: ${process.env.ENABLE_SIM === 'true' ? 'ENABLED' : 'DISABLED'}\n`);
 });
