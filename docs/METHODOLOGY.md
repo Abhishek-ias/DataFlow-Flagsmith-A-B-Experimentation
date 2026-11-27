@@ -94,8 +94,12 @@ $$P(X = 0 \mid N = 9, p = 0.15) = (0.85)^9 \approx 0.2316 \quad (23.2\%)$$
    - Local development and smoke tests run with `DEMO_MODE=true` in `.env`, preventing SDK events from transmitting to the live experiment.
    - Contributors are strictly prohibited from browsing the production Render URL during the live evaluation window to preserve real-traffic purity.
 
-4. **Phase 5 Production Health & Verification Test (28 Nov, 02:25 IST):**
-   - Following service deployment at `https://dataflow-flagsmith-a-b-experimentation-1.onrender.com`, an internal verification check was executed to confirm end-to-end telemetry (identity `e7326105-59af-46e1-b278-a8e8d111f9be` evaluated to Control, with 1 click). This visit is formally logged as an internal pipeline smoke test.
+4. **Service Migration & Telemetry Continuity (28 Nov, ~02:00 to 02:23 IST):**
+   - **Infrastructure Event:** The original Render service was suspended at approximately 02:00 IST due to free-tier account instance-hour constraints (`x-render-routing: suspend-by-user`).
+   - **Replacement Service:** The replacement production web service was deployed and went live at **02:23 IST on 28 Nov 2026** at `https://dataflow-flagsmith-a-b-experimentation-1.onrender.com`.
+   - **Same Environment & Experiment:** Both services are configured with the identical `FLAGSMITH_ENVIRONMENT_KEY` and write to the exact same Flagsmith Cloud experiment (`#1457`), feature flag (`button_copy_test`), and metric (`#1515`). `DEMO_MODE` is strictly disabled (`demoMode: false`).
+   - **Absence of Allocation Bias:** The ~23-minute suspended interval affected both variants identically. While this explains the low visitor count ($N$) during the overnight window, it introduces zero statistical bias into the comparison. Phase 5 primary analysis counts every visitor from 00:30 IST onward across both service instances.
+   - **Verification Smoke Test:** At 02:25 IST, an internal verification check confirmed end-to-end telemetry (identity `e7326105-59af-46e1-b278-a8e8d111f9be` evaluated to Control, with 1 click). This visit is formally logged as an internal smoke test.
 
 ---
 
