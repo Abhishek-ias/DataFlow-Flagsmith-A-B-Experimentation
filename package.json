@@ -6,6 +6,7 @@
   "scripts": {
     "start": "node server.js",
     "server": "node server.js",
+    "test": "node scripts/verify-all.js",
     "demo": "node demo.js",
     "simulate": "node simulate.js",
     "rollout": "node scripts/auto-rollout.js"
