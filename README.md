@@ -7,89 +7,99 @@ An A/B testing implementation built for **Toggle Wars: The Flagsmith Experimenta
 ## Judge in 60 Seconds
 
 - **Live Application:** [https://dataflow-flagsmith-a-b-experimentation.onrender.com](https://dataflow-flagsmith-a-b-experimentation.onrender.com)
-- **What Was Tested:** SaaS hero Call-to-Action (CTA) copy: **Control** (`"Get Started"`) vs **Variant B** (`"Start Free Trial"`).
+- **Tested Component:** SaaS hero Call-to-Action (CTA) button copy: **Control** (`"Get Started"`) vs **Variant B** (`"Start Free Trial"`).
 - **Primary Metric:** `button_click` (Occurrence aggregation, Flagsmith Metric `#1515`).
-- **Real Traffic Progress:** Live on Render, accumulating genuine visitor traffic toward our pre-registered interim checkpoint.
-- **Demo Video:** [Watch the 2-Minute Demo Video Walkthrough ↗](#)
+- **Result Summary:** Pipeline validated (A/A test, $N=201$). Real-traffic interim evaluation: pending Sunday checkpoint.
+- **Real Traffic Status:** Deployed live on Render. Public visitors accumulating toward the Sunday checkpoint.
+- **Demo Video:** [2-Minute Screen Walkthrough (Submitted on WeMakeDevs portal)](#demo-video)
 
 <div align="center">
   <img src="docs/screenshots/dashboard-overview.png" alt="Flagsmith Cloud Experiment Dashboard" width="850" />
-  <p><em>Figure 1: Flagsmith Cloud experiment dashboard showing 201 enrolled identities, active rollout, and Bayesian analysis.</em></p>
+  <p><em>Figure 1: Baseline snapshot of synthetic pipeline validation (A/A benchmark, N=201) captured 27 Nov 2026 prior to public launch.</em></p>
 </div>
 
 ### Quick Run Commands
 ```bash
 npm install     # Install dependencies
 npm test        # Run unit tests (determinism, SRM math, fail-safe fallback)
-npm run server  # Start web app at http://localhost:3000
+npm run server  # Start web app locally at http://localhost:3000
 ```
+
+---
+
+## Real-Traffic Telemetry & Separation Methodology
+
+Because Flagsmith Cloud pools all events received by an environment inside Experiment `#1457`, real visitor traffic entering through the live Render deployment shares the dashboard view with our initial benchmark.
+
+### Separation Methodology (Baseline Subtraction)
+To extract clean, real-only visitor metrics without data contamination, we recorded the exact baseline snapshot on **27 Nov 2026 at 21:20 IST** at the conclusion of synthetic validation:
+
+$$\text{Real Exposures} = N_{\text{dashboard}} - N_{\text{baseline}}$$
+$$\text{Real Clicks} = K_{\text{dashboard}} - K_{\text{baseline}}$$
+
+| Parameter | Baseline Snapshot (Synthetic A/A) | Live Dashboard (Cumulative) | Real Visitors (Real-Only) |
+|---|---|---|---|
+| **Control Exposures ($N_c$)** | **107** | $N_{c, \text{total}}$ | $N_{c, \text{total}} - 107$ |
+| **Control Clicks ($K_c$)** | **71** | $K_{c, \text{total}}$ | $K_{c, \text{total}} - 71$ |
+| **Variant B Exposures ($N_b$)** | **94** | $N_{b, \text{total}}$ | $N_{b, \text{total}} - 94$ |
+| **Variant B Clicks ($K_b$)** | **56** | $K_{b, \text{total}}$ | $K_{b, \text{total}} - 56$ |
+| **Total Benchmark Count** | **201 exposures / 127 clicks** | — | Evaluated at Sunday Checkpoint |
+
+At the Sunday interim checkpoint, we subtract these baseline figures and recompute independent real-only conversion rates and Bayesian credible intervals.
 
 ---
 
 ## Experiment Results
 
-### 1. Pipeline Validation (Synthetic A/A Test, N=201)
-Before gathering public traffic, an initial synthetic benchmark was run via `simulate.js` to verify that Flagsmith's managed ClickHouse warehouse, identity exposure joins, and Bayesian stats engine functioned end-to-end.
+### 1. Synthetic Pipeline Validation (A/A Benchmark Run, N=201)
+Before public launch, an initial synthetic benchmark was executed via `simulate.js` to verify that Flagsmith's managed ClickHouse warehouse, identity exposure joins, and stats engine functioned end-to-end.
 
 In `simulate.js`, both arms were executed with the **exact same flat 60% conversion probability** (`CONVERT_RATE = 0.60`), making this an A/A validation run:
 - **Control:** 107 exposures, 71 clicks (66.4% click rate)
 - **Variant B:** 94 exposures, 56 clicks (59.6% click rate)
 - **Bayesian Output:** Flagsmith reported an 85% posterior probability for Control, with a 95% Credible Interval of `[-29.6%, +9.1%]`.
-- **Finding:** Because both arms had identical underlying probabilities, the observed spread was pure random variance. Flagsmith's model appropriately captured this by reporting an interval spanning zero, which is consistent with no false-positive detection on underpowered data.
+- **Finding:** Because both arms had identical underlying probabilities, the observed spread was expected random variance. An interval spanning zero is the expected outcome of an A/A run and confirms the pipeline does not emit spurious signals on baseline traffic.
 
 ### 2. Real-World Traffic & Interim Checkpoint
 Real-world traffic is governed by [PREREGISTRATION.md](PREREGISTRATION.md):
 - **Full Target Sensitivity:** Detect a $+40\%$ relative lift ($10\% \to 14\%$) with $\approx 1,032$ visitors per arm ($\approx 2,064$ total).
-- **Sunday Interim Checkpoint (Nov 29, 8:00 PM IST):** Because 2,064 visitors cannot be guaranteed over a weekend without paid traffic, Sunday's submission will report an **interim descriptive evaluation** on whatever genuine traffic has accumulated ($N \ge 150-300$), transparently documenting observed click rates, Bayesian posteriors, and credible intervals.
-- **Flag State Note:** Because the feature flag `button_copy_test` is locked while Experiment `#1457` is running in Flagsmith Cloud, the live Render deployment accumulates traffic into this experiment. Real traffic is reported separately from the initial 201 benchmark records.
+- **Sunday Interim Checkpoint (Nov 29, 8:00 PM IST):** Because 2,064 visitors cannot be guaranteed over a weekend without paid traffic, Sunday's submission will report an **interim descriptive evaluation** on whatever genuine traffic has accumulated ($N \ge 150-300$). We will also recompute the final sample size once the empirical baseline click rate is measured from live visitors.
 
 ---
 
-## Experiment Design & Timeline
+## Current Allocation & Timeline
 
 ```
 Timeline:
-[Phase 1: 50/50 Allocation] ➔ 201 exposures collected (107 Control / 94 Variant B) ➔ Validated with SRM Check
-[Phase 2: 85/15 Reallocation] ➔ Tested dynamic runtime rollout via Flagsmith API without redeployment
+[Phase 1: 50/50 Allocation] ➔ 201 synthetic exposures collected (107 Control / 94 Variant B) ➔ Validated with 50/50 SRM Check
+[Phase 2: 85/15 Reallocation] ➔ Tested dynamic runtime rollout via Flagsmith API without redeployment (27 Nov, 21:41 IST)
 [Phase 3: Interim Pre-Registration] ➔ Feasible hackathon sample sizes committed in PREREGISTRATION.md
 [Phase 4: Live Render Deployment] ➔ Real visitors accumulating at https://dataflow-flagsmith-a-b-experimentation.onrender.com
 ```
 
-### Clarification on "85%":
-- **Bayesian Posterior Probability (85%):** The statistical probability that Control is the superior arm from the synthetic A/A benchmark (66.4% vs 59.6% across ~100 users per arm).
-- **Traffic Allocation (85/15):** A subsequent rollout configuration applied via the Flagsmith API to test dynamic traffic redistribution without redeployment. These two numbers are coincidental.
-
-### Pre-Registration Summary
-
-| Parameter | Specification | Source |
-|---|---|---|
-| **Hypothesis** | Action-oriented copy (*"Start Free Trial"*) increases CTR over baseline (*"Get Started"*). | [PREREGISTRATION.md](PREREGISTRATION.md) |
-| **Primary Metric** | `button_click` (Occurrence) | Metric ID `#1515` |
-| **Target Split** | 50% Control / 50% Variant B | Balanced for maximum statistical power |
-| **Declared Target ($N$)** | $\approx 1,032$ per arm ($\approx 2,064$ total) | Frequentist power calculation ($p_1=0.10, p_2=0.14$) |
-| **Sunday Checkpoint** | Interim descriptive analysis on accumulated visitors ($N \ge 150-300$) | Hackathon timeline protocol |
-| **Rollout Decision Rule** | Full sample ($N \ge 2,064$) satisfied AND Win Prob $\ge 95\%$ AND $CI_{\text{low}} > 0$ | Governed automated pipeline |
+### Current Live Allocation State:
+- **Live Rollout:** The experiment in Flagsmith Cloud is currently active at **85% Control / 15% Variant B** (configured during Phase 2 to test dynamic runtime reallocation).
+- **Real-Traffic SRM Protocol:** While Phase 1 was evaluated against an expected 50/50 split, real-traffic Sample Ratio Mismatch checks must be evaluated against the active **85/15 expected split**.
+- **Coincidental 85%:** Control's 85% posterior probability to be best in the synthetic run was derived from the 107/94 conversion data; its numerical similarity to the 85/15 rollout split is coincidental.
 
 ---
 
 ## Sample Ratio Mismatch (SRM) Validation
 
-An SRM indicates that observed variant counts deviate significantly from the expected allocation, signaling potential caching skew, bot-filtering imbalance, or bucketing defects.
-
-We implement a Pearson's Chi-Square Goodness-of-Fit test (`scripts/srm-check.js`) with 1 degree of freedom:
+An SRM indicates that observed variant counts deviate significantly from expected allocation. We implement a Pearson's Chi-Square Goodness-of-Fit test (`scripts/srm-check.js`) with 1 degree of freedom:
 
 $$\chi^2 = \sum \frac{(O_i - E_i)^2}{E_i}$$
 
 ```
-Evaluating Phase 1 Baseline (Target Split 50/50):
+Evaluating Phase 1 Baseline (Target Split 50/50, N=201):
   • Observed Control:   107 (Expected: 100.5)
   • Observed Variant B:  94 (Expected: 100.5)
   • Chi-Square Stat:    0.8408
   • p-value:            0.3592 (Significance threshold: p < 0.01)
-  Result: PASSED. Observed counts are statistically consistent with a 50/50 binomial draw.
+  Result: PASSED. Observed Phase 1 counts are statistically consistent with a 50/50 binomial draw.
 ```
 
-Run the SRM check locally:
+Run the diagnostic locally:
 ```bash
 npm run srm
 ```
@@ -129,19 +139,10 @@ npm run rollout
 
 ---
 
-## Deployment Guide
+## Deployment & Hosting Notes
 
-DataFlow is currently deployed on Render at:
-👉 **[https://dataflow-flagsmith-a-b-experimentation.onrender.com](https://dataflow-flagsmith-a-b-experimentation.onrender.com)**
-
-To deploy to your own Render account:
-1. Push this repository to your GitHub account.
-2. In [Render Dashboard](https://dashboard.render.com), click **New +** ➔ **Web Service**.
-3. Select this repository. Set the runtime to **Docker** (or Node).
-4. Add the environment variables:
-   - `FLAGSMITH_ENVIRONMENT_KEY` = `<your-flagsmith-environment-key>`
-   - `PORT` = `3000`
-5. Click **Create Web Service**.
+- **Live URL:** [https://dataflow-flagsmith-a-b-experimentation.onrender.com](https://dataflow-flagsmith-a-b-experimentation.onrender.com)
+- **Cold Starts:** Hosted on Render's free tier, which spins down containers after 15 minutes of inactivity. For continuous uptime during evaluation, keep-alive pings can be scheduled via UptimeRobot.
 
 ---
 
@@ -152,6 +153,18 @@ To deploy to your own Render account:
 3. **Next Steps:**
    - Continue collecting live production traffic through the weekend checkpoint.
    - Attach secondary guardrail metrics (`signup_completed`) to test macro-conversion dropoff.
+
+---
+
+<div id="demo-video"></div>
+
+## Demo Video
+
+The 2–3 minute video walkthrough covers:
+1. The business problem and pre-registered hypothesis.
+2. The live application running on Render, with identity re-rolling to demonstrate variant bucketing.
+3. The Flagsmith Cloud experiment dashboard with the baseline snapshot and real-traffic progression.
+4. The governed rollout script demonstrating why premature graduation is prevented.
 
 ---
 
