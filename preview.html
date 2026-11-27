@@ -3,243 +3,417 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>DataFlow — Turn data into decisions (Flagsmith A/B Test Demo)</title>
+  <title>DataFlow — Real-Time A/B Experimentation Engine (Standalone Preview)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    
+    :root {
+      --bg: #07090e;
+      --card-bg: rgba(18, 24, 38, 0.65);
+      --border: rgba(255, 255, 255, 0.08);
+      --border-hover: rgba(168, 85, 247, 0.35);
+      --primary: #8b5cf6;
+      --accent: #38bdf8;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+    }
 
     body {
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-      background: #0f1117;
-      color: #e2e8f0;
+      font-family: 'Plus Jakarta Sans', -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
       min-height: 100vh;
       display: flex;
       flex-direction: column;
+      overflow-x: hidden;
+      line-height: 1.5;
     }
 
-    /* ── Nav ── */
+    .mesh-glow {
+      position: absolute;
+      top: -200px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 1000px;
+      height: 550px;
+      background: radial-gradient(circle, rgba(139, 92, 246, 0.28) 0%, rgba(56, 189, 248, 0.15) 35%, transparent 70%);
+      filter: blur(100px);
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .bg-grid {
+      position: absolute;
+      inset: 0;
+      background-image: radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px);
+      background-size: 28px 28px;
+      mask-image: linear-gradient(to bottom, black 30%, transparent 90%);
+      z-index: 0;
+      pointer-events: none;
+    }
+
     nav {
+      position: sticky;
+      top: 0;
+      z-index: 50;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 1.25rem 2.5rem;
-      border-bottom: 1px solid #1e2435;
+      padding: 1.1rem 3.5rem;
+      border-bottom: 1px solid var(--border);
+      background: rgba(7, 9, 14, 0.75);
+      backdrop-filter: blur(16px);
     }
-    .logo { font-size: 1.3rem; font-weight: 700; color: #7c3aed; letter-spacing: -0.5px; }
-    .nav-links { display: flex; gap: 2rem; }
-    .nav-links a { color: #94a3b8; text-decoration: none; font-size: 0.9rem; transition: color .2s; }
-    .nav-links a:hover { color: #e2e8f0; }
+    .logo {
+      font-size: 1.35rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      color: #fff;
+    }
+    .logo-badge {
+      background: linear-gradient(135deg, #a855f7, #38bdf8);
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      font-size: 0.9rem;
+      font-weight: 800;
+      color: #fff;
+      box-shadow: 0 0 16px rgba(168, 85, 247, 0.4);
+    }
+    .nav-links { display: flex; gap: 2rem; align-items: center; }
+    .nav-links a { color: var(--text-muted); text-decoration: none; font-size: 0.9rem; font-weight: 600; }
 
-    /* ── Hero ── */
     .hero {
-      flex: 1;
+      position: relative;
+      z-index: 10;
       display: flex;
       flex-direction: column;
       align-items: center;
-      justify-content: center;
       text-align: center;
-      padding: 5rem 2rem;
-      gap: 1.5rem;
+      padding: 5rem 1.5rem 3rem;
+      gap: 1.7rem;
     }
 
-    .badge {
+    .pill-announcement {
       display: inline-flex;
       align-items: center;
-      gap: 0.4rem;
-      background: rgba(124,58,237,.15);
-      border: 1px solid rgba(124,58,237,.4);
+      gap: 0.6rem;
+      background: rgba(139, 92, 246, 0.1);
+      border: 1px solid rgba(139, 92, 246, 0.3);
       border-radius: 999px;
       padding: 0.35rem 1rem;
-      font-size: 0.8rem;
-      color: #a78bfa;
+      font-size: 0.82rem;
       font-weight: 600;
+      color: #c084fc;
+    }
+    .live-pulse {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #22c55e;
+      box-shadow: 0 0 10px #22c55e;
     }
 
     h1 {
-      font-size: clamp(2.5rem, 6vw, 4rem);
+      font-size: clamp(2.8rem, 6vw, 4.5rem);
       font-weight: 800;
-      line-height: 1.15;
-      letter-spacing: -1.5px;
-      max-width: 760px;
+      line-height: 1.1;
+      letter-spacing: -2px;
+      max-width: 860px;
     }
-    h1 span {
-      background: linear-gradient(135deg, #a78bfa 0%, #38bdf8 100%);
+    .grad-text {
+      background: linear-gradient(135deg, #c084fc 0%, #38bdf8 50%, #34d399 100%);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
     }
 
     .sub {
-      font-size: 1.15rem;
-      color: #94a3b8;
-      max-width: 540px;
+      font-size: 1.25rem;
+      color: var(--text-muted);
+      max-width: 620px;
       line-height: 1.6;
     }
 
-    /* ── CTA button ── */
-    #cta-btn {
-      margin-top: 0.5rem;
-      padding: 1rem 2.6rem;
-      font-size: 1.15rem;
-      font-weight: 700;
-      border: none;
-      border-radius: 12px;
-      cursor: pointer;
-      background: linear-gradient(135deg, #7c3aed, #4f46e5);
-      color: #fff;
-      box-shadow: 0 0 32px rgba(124,58,237,.4);
-      transition: transform .15s, box-shadow .15s, opacity .15s;
-    }
-    #cta-btn:hover { transform: translateY(-2px); box-shadow: 0 0 48px rgba(124,58,237,.6); }
-    #cta-btn:active { transform: translateY(0); }
-    #cta-btn:disabled { opacity: .6; cursor: not-allowed; transform: none; }
-
-    /* ── Success state ── */
-    #success {
-      display: none;
-      flex-direction: column;
-      align-items: center;
-      gap: 0.75rem;
-      animation: fadeIn .4s ease;
-      background: rgba(34, 197, 94, 0.1);
-      border: 1px solid rgba(34, 197, 94, 0.3);
-      padding: 1.5rem 2.5rem;
-      border-radius: 16px;
-    }
-    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
-    .success-icon { font-size: 3rem; }
-    .success-title { font-size: 1.5rem; font-weight: 700; color: #22c55e; }
-    .success-sub { color: #cbd5e1; font-size: 0.95rem; }
-
-    /* ── Proof Stats ── */
-    .proof {
+    /* Interactive Variant Switcher for Standalone Preview */
+    .variant-switcher {
       display: flex;
-      gap: 3rem;
-      margin-top: 1.5rem;
-      flex-wrap: wrap;
-      justify-content: center;
-    }
-    .proof-item { text-align: center; }
-    .proof-num { font-size: 1.6rem; font-weight: 800; color: #e2e8f0; }
-    .proof-label { font-size: 0.75rem; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px; }
-
-    /* ── Interactive Switcher Controls ── */
-    .variant-bar {
-      margin-top: 1rem;
-      display: flex;
-      gap: 0.75rem;
+      gap: 0.6rem;
       align-items: center;
-      background: #1e2435;
-      padding: 0.4rem 0.8rem;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid var(--border);
+      padding: 0.35rem 0.6rem;
       border-radius: 999px;
-      border: 1px solid #2d3748;
-    }
-    .variant-bar span { font-size: 0.8rem; color: #94a3b8; }
-    .variant-btn {
-      background: #0f1117;
-      border: 1px solid #4a5568;
-      color: #e2e8f0;
-      padding: 0.3rem 0.75rem;
       font-size: 0.78rem;
+    }
+    .btn-switch {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-muted);
+      padding: 0.25rem 0.75rem;
       border-radius: 999px;
       cursor: pointer;
+      font-weight: 600;
       transition: all .2s;
     }
-    .variant-btn.active {
-      background: #7c3aed;
-      border-color: #7c3aed;
-      color: white;
-      font-weight: 600;
+    .btn-switch.active {
+      background: #8b5cf6;
+      color: #fff;
+      border-color: #8b5cf6;
     }
 
-    /* ── Debug badge ── */
-    .debug {
-      position: fixed;
-      bottom: 1.25rem;
-      right: 1.25rem;
-      background: #1e2435;
-      border: 1px solid #2d3748;
-      border-radius: 10px;
-      padding: 0.75rem 1.1rem;
-      font-size: 0.8rem;
-      color: #94a3b8;
-      font-family: monospace;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+    .cta-zone {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.85rem;
+      margin-top: 0.5rem;
     }
-    .debug strong { color: #38bdf8; }
+    #cta-btn {
+      position: relative;
+      padding: 1.25rem 3.5rem;
+      font-size: 1.25rem;
+      font-weight: 800;
+      border: none;
+      border-radius: 14px;
+      cursor: pointer;
+      background: linear-gradient(135deg, #8b5cf6 0%, #6366f1 100%);
+      color: #fff;
+      box-shadow: 0 0 40px rgba(139, 92, 246, 0.45);
+      transition: all .25s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    #cta-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 0 60px rgba(139, 92, 246, 0.7);
+    }
+
+    .dashboard-preview {
+      position: relative;
+      z-index: 10;
+      max-width: 980px;
+      width: 92%;
+      margin: 2.5rem auto 0;
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 18px;
+      box-shadow: 0 30px 80px rgba(0,0,0,0.7), 0 0 60px rgba(139, 92, 246, 0.15);
+      overflow: hidden;
+      backdrop-filter: blur(20px);
+    }
+    .preview-header {
+      background: rgba(30, 41, 59, 0.5);
+      border-bottom: 1px solid var(--border);
+      padding: 0.75rem 1.25rem;
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+    .traffic-lights { display: flex; gap: 6px; }
+    .light { width: 10px; height: 10px; border-radius: 50%; }
+    .light.red { background: #ef4444; }
+    .light.yellow { background: #f59e0b; }
+    .light.green { background: #10b981; }
+
+    .preview-body {
+      padding: 1.8rem;
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 1.5rem;
+    }
+    .chart-box {
+      background: rgba(2, 6, 23, 0.45);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.4rem;
+    }
+    .mock-bars {
+      display: flex;
+      align-items: flex-end;
+      gap: 1.2rem;
+      height: 120px;
+      padding-top: 1rem;
+      border-bottom: 1px dashed rgba(255,255,255,0.1);
+    }
+    .bar-col {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .bar {
+      width: 100%;
+      border-radius: 6px 6px 0 0;
+      transition: height .5s ease;
+    }
+    .bar.control { background: linear-gradient(to top, #0284c7, #38bdf8); height: 80px; }
+    .bar.variant { background: linear-gradient(to top, #d97706, #f59e0b); height: 65px; }
+    .bar-label { font-size: 0.72rem; color: #94a3b8; }
+
+    .feed-box {
+      background: rgba(2, 6, 23, 0.45);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.2rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.7rem;
+    }
+    .feed-item {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      padding: 0.5rem 0.6rem;
+      background: rgba(255,255,255,0.02);
+      border-radius: 6px;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.8);
+      backdrop-filter: blur(10px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+    }
+    .modal-box {
+      background: #0f172a;
+      border: 1px solid rgba(255,255,255,0.18);
+      border-radius: 20px;
+      padding: 2.4rem;
+      width: 90%;
+      max-width: 440px;
+      position: relative;
+    }
+    .modal-close {
+      position: absolute;
+      top: 1.2rem;
+      right: 1.4rem;
+      background: none;
+      border: none;
+      color: #94a3b8;
+      font-size: 1.6rem;
+      cursor: pointer;
+    }
+    .btn-finish-signup {
+      width: 100%;
+      padding: 1rem;
+      background: linear-gradient(135deg, #8b5cf6, #6366f1);
+      border: none;
+      border-radius: 10px;
+      color: #fff;
+      font-size: 1.05rem;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 1rem;
+    }
   </style>
 </head>
 <body>
 
+<div class="mesh-glow"></div>
+<div class="bg-grid"></div>
+
 <nav>
-  <span class="logo">◈ DataFlow</span>
+  <div class="logo">
+    <div class="logo-badge">◈</div>
+    DataFlow
+  </div>
   <div class="nav-links">
-    <a href="#">Features</a>
-    <a href="#">Pricing</a>
-    <a href="#">Docs</a>
-    <a href="#">Blog</a>
+    <a href="#">Standalone Preview</a>
   </div>
 </nav>
 
 <section class="hero">
-  <div class="badge">✦ Now in public beta</div>
+  <div class="pill-announcement">
+    <span class="live-pulse"></span> Flagsmith A/B Experiment Live
+  </div>
 
-  <h1>Turn your <span>raw data</span> into real decisions</h1>
+  <h1>Turn raw events into <br><span class="grad-text">empirical growth</span></h1>
 
   <p class="sub">
-    DataFlow connects your analytics pipeline in minutes.
-    Join thousands of teams already running Flagsmith experiments.
+    Connect your telemetry pipeline in minutes. Run Bayesian A/B tests, measure micro-to-macro conversions, and roll out winning features with zero redeploys.
   </p>
 
-  <!-- CTA Switcher demo control -->
-  <div class="variant-bar">
-    <span>Demo Variant:</span>
-    <button class="variant-btn active" onclick="setVariant('control', 'Get Started')">Control (85%)</button>
-    <button class="variant-btn" onclick="setVariant('variant_b', 'Start Free Trial')">Variant B (15%)</button>
+  <div class="variant-switcher">
+    <span>Interactive Variant Toggle:</span>
+    <button class="btn-switch active" onclick="switchVariant('control', 'Get Started')">Control (85%)</button>
+    <button class="btn-switch" onclick="switchVariant('variant_b', 'Start Free Trial')">Variant B (15%)</button>
   </div>
 
-  <!-- A/B tested CTA button -->
-  <button id="cta-btn" onclick="handleClick()">Get Started</button>
-
-  <!-- Success state (shown after click) -->
-  <div id="success">
-    <div class="success-icon">🎉</div>
-    <div class="success-title">Conversion Recorded!</div>
-    <div class="success-sub">Event <code>button_click</code> fired and sent to Flagsmith Warehouse.</div>
+  <div class="cta-zone">
+    <button id="cta-btn" onclick="openModal()">Get Started</button>
   </div>
 
-  <div class="proof">
-    <div class="proof-item"><div class="proof-num">12,000+</div><div class="proof-label">Teams</div></div>
-    <div class="proof-item"><div class="proof-num">99.9%</div><div class="proof-label">Uptime</div></div>
-    <div class="proof-item"><div class="proof-num">4.9★</div><div class="proof-label">Rating</div></div>
+  <!-- Interactive Mockup -->
+  <div class="dashboard-preview">
+    <div class="preview-header">
+      <div class="traffic-lights">
+        <div class="light red"></div>
+        <div class="light yellow"></div>
+        <div class="light green"></div>
+      </div>
+      <div style="font-size: 0.75rem; color: #94a3b8; font-family: 'JetBrains Mono', monospace;">flagsmith://warehouse/experiments/1457</div>
+    </div>
+    <div class="preview-body">
+      <div class="chart-box">
+        <div style="font-size: 0.9rem; margin-bottom: 0.8rem; font-weight: 700; color: #cbd5e1;">Live Experiment Conversion Rate</div>
+        <div class="mock-bars">
+          <div class="bar-col">
+            <div class="bar control"></div>
+            <div class="bar-label">Control (66.4%)</div>
+          </div>
+          <div class="bar-col">
+            <div class="bar variant"></div>
+            <div class="bar-label">Variant B (59.6%)</div>
+          </div>
+        </div>
+      </div>
+      <div class="feed-box">
+        <div style="font-size: 0.82rem; font-weight: 700; color: #cbd5e1;">Recent Warehouse Ingestions</div>
+        <div class="feed-item"><span style="color: #38bdf8;">$flag_exposure</span><span>user-demo-001</span></div>
+        <div class="feed-item"><span style="color: #4ade80;">button_click</span><span>confirmed</span></div>
+        <div class="feed-item"><span style="color: #c084fc;">signup_completed</span><span>warehouse OK</span></div>
+      </div>
+    </div>
   </div>
 </section>
 
-<!-- Live Debug badge -->
-<div class="debug">
-  🧪 Experiment: <strong>button_copy_test</strong><br>
-  🔀 Active Variant: <strong id="debug-variant">control</strong><br>
-  📡 In Experiment: <strong>true</strong><br>
-  🎯 Metric: <strong>button_click (occurrence)</strong>
+<!-- Modal -->
+<div class="modal-overlay" id="modal">
+  <div class="modal-box">
+    <button class="modal-close" onclick="closeModal()">×</button>
+    <div style="font-size: 0.72rem; text-transform: uppercase; color: #38bdf8; font-weight: 700; margin-bottom: 0.4rem;">Funnel Step 2 of 2</div>
+    <h2 style="font-size: 1.4rem; margin-bottom: 0.4rem;">Complete Registration</h2>
+    <p style="font-size: 0.88rem; color: #94a3b8; margin-bottom: 1rem;">Testing macro-conversion tracking with full funnel telemetry.</p>
+    <button class="btn-finish-signup" onclick="finish()">Finish Registration ➔</button>
+  </div>
 </div>
 
 <script>
-  let currentVariant = 'control';
-
-  function setVariant(variantKey, text) {
-    currentVariant = variantKey;
-    const btn = document.getElementById('cta-btn');
-    btn.textContent = text;
-    btn.style.display = 'inline-block';
-    document.getElementById('success').style.display = 'none';
-    document.getElementById('debug-variant').textContent = variantKey;
-    document.querySelectorAll('.variant-btn').forEach(b => b.classList.remove('active'));
+  let text = 'Get Started';
+  function switchVariant(v, t) {
+    text = t;
+    document.getElementById('cta-btn').textContent = t;
+    document.querySelectorAll('.btn-switch').forEach(b => b.classList.remove('active'));
     event.target.classList.add('active');
   }
-
-  function handleClick() {
+  function openModal() { document.getElementById('modal').style.display = 'flex'; }
+  function closeModal() { document.getElementById('modal').style.display = 'none'; }
+  function finish() {
+    closeModal();
     const btn = document.getElementById('cta-btn');
-    btn.style.display = 'none';
-    const success = document.getElementById('success');
-    success.style.display = 'flex';
+    btn.textContent = '✓ Conversion Recorded!';
+    btn.style.background = '#22c55e';
   }
 </script>
 
