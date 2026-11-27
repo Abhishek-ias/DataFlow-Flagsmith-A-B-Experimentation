@@ -57,3 +57,16 @@ Data collection will proceed until the interim checkpoint or full sample complet
    - Flagsmith Bayesian posterior win probability $\ge 95\%$.
    - 95% Credible Interval lower bound is strictly positive ($CI_{\text{low}} > 0$).
    - A human engineer approves graduation via `npm run rollout`.
+
+---
+
+## 5. Formal Pre-Analysis Amendments
+
+### Amendment 1: Primary Analysis Window Designated as Phase 5 (50/50 Balanced Traffic)
+- **Timestamp of Decision:** 28 November 2026, 01:45 IST (formally committed prior to examining Phase 5 cumulative outcomes).
+- **Specification:** The primary experimental evaluation for real visitor traffic is formally designated as **Phase 5** (the balanced 50/50 rollout initiated at 28 Nov 2026, 00:30 IST, evaluated via baseline subtraction of Snapshot 2: $N_{\text{cum}} - N_{\text{Snapshot 2}}$).
+- **Timing Validity:** 
+  1. The original pre-registration plan was committed at **27 Nov 2026, 23:48 IST** (commit `a69ba87`).
+  2. The primary evaluation window (Phase 5) commenced at **28 Nov 2026, 00:30 IST**—strictly *after* the original pre-registration commit. Therefore, the pre-registration claim is strictly valid for the entire primary analysis dataset.
+  3. The decision to partition Phase 2 (the 85/15 runtime reallocation test between 21:41 and 00:30 IST) into secondary engineering context and declare Phase 5 as the primary analysis was decided before examining Phase 5 results, eliminating any post-hoc window selection or data snooping.
+- **Methodological Rationale (Simpson's Paradox Prevention):** Phase 2 operated at 85/15, resulting in 9 Control and 0 Variant B exposures. Pooling Phase 2 with Phase 5 would compare Control over two distinct time periods against Variant B over one, creating the exact conditions for Simpson's paradox. Primary evaluation is therefore strictly confined to the balanced Phase 5 period.

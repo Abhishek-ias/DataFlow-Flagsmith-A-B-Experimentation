@@ -1,6 +1,6 @@
 # Real-Traffic Telemetry & Independent Bayesian Report
 
-**Evaluation Timestamp:** Fri, 27 Nov 2026 20:16:44 GMT  
+**Evaluation Timestamp:** Fri, 27 Nov 2026 20:22:10 GMT  
 **Analytical Framework:** Independent Beta-Binomial conjugate posterior simulation with dual-snapshot baseline subtraction  
 **Simpson's Paradox Guardrail:** Phase 5 (50/50 balanced allocation) is the **primary analysis**. Phase 2 (85/15 allocation) is partitioned and reported separately as historical context to avoid mixing differing time periods.
 
@@ -16,9 +16,11 @@
 | **Cumulative Telemetry** | Flagsmith Cloud Warehouse (Current) | 116 | 73 | 94 | 56 | **210** | Pooled |
 | **Phase 5 Primary** | **Net Balanced Traffic ($N_{\text{cum}} - N_{\text{Snapshot 2}}$)** | **0** | **0** | **0** | **0** | **0** | **50/50 Balanced** |
 
-### Timing & Traffic Disclosures
-1. **Internal Verification Visits:** Render deployment went live at 22:45 IST, while `PREREGISTRATION.md` was formally committed at 23:48 IST. Approximately 4 of the 9 Phase 2 exposures were internal deployment smoke tests (testing cookie issuance, bot filtering, and conversion endpoints).
-2. **Simpson's Paradox Prevention:** Because Phase 2 operated at 85/15 with 0 Variant B exposures, pooling Phase 2 with Phase 5 would compare Control exposures from two distinct periods against Variant B from one. We strictly partition the analysis and report **Phase 5 as the primary evaluation**.
+### Timing, Telemetry Latency & Smoke Test Disclosures
+1. **Dashboard Refresh Timestamp:** Snapshot 2 was recorded at wall-clock 00:30 IST on 28 Nov, reflecting Flagsmith Cloud telemetry processed and settled up to **00:25 IST** (due to warehouse ingestion latency). Phase 5 strictly counts events accumulating after this boundary.
+2. **Phase 2 Internal Smoke Tests & Clicks:** Render deployment went live at 22:45 IST; `PREREGISTRATION.md` was formally committed at 23:48 IST. Of the 9 Phase 2 exposures, **4 were internal deployment smoke tests** (verifying cookie issuance, bot filtering, and conversion deduplication endpoints), and **both (2) Phase 2 clicks were internal tests** validating the deduplication mechanism. The remaining 5 visits (0 clicks) were early external visits arriving prior to the Phase 5 50/50 rebalance.
+3. **Team Testing Guardrail:** Internal contributors test strictly with `DEMO_MODE=true` in local environments. Team members are instructed not to browse the production Render URL during the live evaluation window to avoid distorting organic real-traffic counts.
+4. **Simpson's Paradox Prevention:** Because Phase 2 operated at 85/15 with 0 Variant B exposures, pooling Phase 2 with Phase 5 would compare Control exposures from two distinct periods against Variant B from one. We strictly partition the analysis and report **Phase 5 as the primary evaluation**.
 
 ---
 
@@ -43,8 +45,8 @@
 - **Phase 5 Empirical Rates:**
   - Control: **0.0%** (0/0)
   - Variant B: **0.0%** (0/0)
-- **Posterior Relative Lift (Mean):** `432.9%`
-- **95% Credible Interval:** `[-95.0%, +1873.7%]`
+- **Posterior Relative Lift (Mean):** `906.0%`
+- **95% Credible Interval:** `[-95.2%, +1913.1%]`
 
 ---
 

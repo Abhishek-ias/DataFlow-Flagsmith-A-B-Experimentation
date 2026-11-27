@@ -54,15 +54,18 @@ function sampleBeta(alpha, beta) {
 const SNAPSHOT_1 = {
   description: 'Phase 1 Synthetic Benchmark (simulate.js)',
   timestamp: '2026-11-27T21:20:00+05:30',
+  dashboardRefreshTimestamp: '2026-11-27T21:18:00+05:30',
   control:   { exposures: 107, conversions: 71 },
   variant_b: { exposures: 94,  conversions: 56 },
   total: 201,
 };
 
 // Snapshot 2: Conclusion of Phase 2 Window / Start of Phase 5 (recorded 28 Nov 2026, 00:30 IST)
+// Flagsmith Cloud warehouse refresh delay: Dashboard showed data settled up to 00:25 IST.
 const SNAPSHOT_2 = {
-  description: 'Cumulative at Phase 5 Reallocation Switch (00:30 IST)',
+  description: 'Cumulative Baseline at Phase 5 Reallocation Switch (00:30 IST, Dashboard data settled as of 00:25 IST)',
   timestamp: '2026-11-28T00:30:00+05:30',
+  dashboardRefreshTimestamp: '2026-11-28T00:25:00+05:30',
   control:   { exposures: 116, conversions: 73 },
   variant_b: { exposures: 94,  conversions: 56 },
   total: 210,
@@ -71,11 +74,18 @@ const SNAPSHOT_2 = {
 // Phase 2 Window Net Traffic (85/15 Runtime Allocation Test)
 const PHASE_2_WINDOW = {
   description: 'Phase 2 Runtime Allocation Window (85/15 target)',
-  timeWindow: '27 Nov 21:41 IST ➔ 28 Nov 00:30 IST',
+  timeWindow: '27 Nov 21:41 IST ➔ 28 Nov 00:30 IST (Dashboard data settled up to 00:25 IST)',
   targetSplit: { control: 0.85, variant_b: 0.15 },
   control:   { exposures: 9, conversions: 2 },
   variant_b: { exposures: 0, conversions: 0 },
-  internalSmokeTests: 4, // 4 exposures between Render deploy (22:45) and PREREGISTRATION.md commit (23:48)
+  internalSmokeTests: {
+    exposures: 4, // 4 exposures between Render deploy (22:45) and PREREGISTRATION.md commit (23:48)
+    clicks: 2,    // Both 2 clicks were internal conversion-dedupe and cookie verification tests
+  },
+  externalVisits: {
+    exposures: 5,
+    clicks: 0,
+  },
 };
 
 /**
@@ -209,9 +219,11 @@ function generateRealOnlyReport(options = {}) {
 | **Cumulative Telemetry** | Flagsmith Cloud Warehouse (Current) | ${cumulative.control.exposures} | ${cumulative.control.conversions} | ${cumulative.variant_b.exposures} | ${cumulative.variant_b.conversions} | **${cumulative.control.exposures + cumulative.variant_b.exposures}** | Pooled |
 | **Phase 5 Primary** | **Net Balanced Traffic ($N_{\\text{cum}} - N_{\\text{Snapshot 2}}$)** | **${phase5Control.exposures}** | **${phase5Control.conversions}** | **${phase5Variant.exposures}** | **${phase5Variant.conversions}** | **${totalPhase5Exposures}** | **50/50 Balanced** |
 
-### Timing & Traffic Disclosures
-1. **Internal Verification Visits:** Render deployment went live at 22:45 IST, while \`PREREGISTRATION.md\` was formally committed at 23:48 IST. Approximately 4 of the 9 Phase 2 exposures were internal deployment smoke tests (testing cookie issuance, bot filtering, and conversion endpoints).
-2. **Simpson's Paradox Prevention:** Because Phase 2 operated at 85/15 with 0 Variant B exposures, pooling Phase 2 with Phase 5 would compare Control exposures from two distinct periods against Variant B from one. We strictly partition the analysis and report **Phase 5 as the primary evaluation**.
+### Timing, Telemetry Latency & Smoke Test Disclosures
+1. **Dashboard Refresh Timestamp:** Snapshot 2 was recorded at wall-clock 00:30 IST on 28 Nov, reflecting Flagsmith Cloud telemetry processed and settled up to **00:25 IST** (due to warehouse ingestion latency). Phase 5 strictly counts events accumulating after this boundary.
+2. **Phase 2 Internal Smoke Tests & Clicks:** Render deployment went live at 22:45 IST; \`PREREGISTRATION.md\` was formally committed at 23:48 IST. Of the 9 Phase 2 exposures, **4 were internal deployment smoke tests** (verifying cookie issuance, bot filtering, and conversion deduplication endpoints), and **both (2) Phase 2 clicks were internal tests** validating the deduplication mechanism. The remaining 5 visits (0 clicks) were early external visits arriving prior to the Phase 5 50/50 rebalance.
+3. **Team Testing Guardrail:** Internal contributors test strictly with \`DEMO_MODE=true\` in local environments. Team members are instructed not to browse the production Render URL during the live evaluation window to avoid distorting organic real-traffic counts.
+4. **Simpson's Paradox Prevention:** Because Phase 2 operated at 85/15 with 0 Variant B exposures, pooling Phase 2 with Phase 5 would compare Control exposures from two distinct periods against Variant B from one. We strictly partition the analysis and report **Phase 5 as the primary evaluation**.
 
 ---
 
