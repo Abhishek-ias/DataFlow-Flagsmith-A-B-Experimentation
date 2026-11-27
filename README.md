@@ -26,6 +26,7 @@ npm install         # Install dependencies
 npm test            # Run rigor test suite (zero secrets required; determinism, SRM math, Bayesian engine)
 npm run srm         # Run Sample Ratio Mismatch (SRM) diagnostic on both allocation periods
 npm run report:real # (Maintainer only) Generate real-traffic Bayesian report from warehouse numbers
+npm run checkpoint  # (Maintainer only) One-command Sunday checkpoint update for README and snapshots
 npm run server      # Start web app locally at http://localhost:3000
 ```
 

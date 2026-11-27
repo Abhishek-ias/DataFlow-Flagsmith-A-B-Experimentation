@@ -90,13 +90,29 @@ async function runTestSuite() {
   assert.strictEqual(priorOnlyTest.isPriorOnly, true, 'Zero exposures must be flagged as prior only');
   console.log('  ✓ Dual baseline snapshots, absolute/relative samplers, and N=0 prior guards validated.\n');
 
+  // TEST 5: Sunday Checkpoint Baseline Subtraction Engine
+  console.log('TEST 5: Sunday Checkpoint Baseline Subtraction Logic');
+  const mockCumControlN = 180, mockCumControlK = 85;
+  const mockCumVariantN = 150, mockCumVariantK = 70;
+  const organicNc = Math.max(0, mockCumControlN - EFFECTIVE_BASELINE.control.exposures);
+  const organicKc = Math.max(0, mockCumControlK - EFFECTIVE_BASELINE.control.conversions);
+  const organicNb = Math.max(0, mockCumVariantN - EFFECTIVE_BASELINE.variant_b.exposures);
+  const organicKb = Math.max(0, mockCumVariantK - EFFECTIVE_BASELINE.variant_b.conversions);
+  assert.strictEqual(organicNc, 60, '180 - 120 must equal 60 organic Control exposures');
+  assert.strictEqual(organicKc, 9, '85 - 76 must equal 9 organic Control clicks');
+  assert.strictEqual(organicNb, 56, '150 - 94 must equal 56 organic Variant B exposures');
+  assert.strictEqual(organicKb, 14, '70 - 56 must equal 14 organic Variant B clicks');
+  const mockSRM = calculateSRM(organicNc, organicNb, 0.50);
+  assert.strictEqual(mockSRM.srmDetected, false, '60 vs 56 must pass SRM');
+  console.log('  ✓ Checkpoint arithmetic, net subtraction, and SRM integration validated.\n');
+
   // Clean shutdown
   if (flagsmith) {
     try { await flagsmith.close(); } catch (_) {}
   }
 
   console.log('====================================================');
-  console.log('🎉 ALL RIGOR TESTS PASSED SUCCESSFULLY (4/4)');
+  console.log('🎉 ALL RIGOR TESTS PASSED SUCCESSFULLY (5/5)');
   console.log('====================================================');
 }
 
