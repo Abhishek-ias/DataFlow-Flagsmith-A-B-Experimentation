@@ -25,7 +25,7 @@ An A/B testing implementation built for **Toggle Wars: The Flagsmith Experimenta
 npm install         # Install dependencies
 npm test            # Run rigor test suite (determinism, SRM math, fail-safe fallback, Bayesian engine)
 npm run srm         # Run Sample Ratio Mismatch (SRM) diagnostic on both allocation periods
-npm run report:real # Generate real-only Bayesian report (subtracting Snapshot 2 baseline: 116/73/94/56)
+npm run report:real # Generate real-only Bayesian report (subtracting baseline: 120/76/94/56 per Amendment 2)
 npm run server      # Start web app locally at http://localhost:3000
 ```
 
@@ -87,6 +87,7 @@ The following safeguards are implemented in `server.js`:
 ## Deployment & Hosting Notes
 
 - **Live URL:** [https://dataflow-flagsmith-a-b-experimentation-1.onrender.com](https://dataflow-flagsmith-a-b-experimentation-1.onrender.com)
+- **Hosting Migration:** Hosting moved to a replacement Render service on 28 Nov 02:23 IST (details in [docs/METHODOLOGY.md](docs/METHODOLOGY.md)).
 - **Cold Starts & Keep-Alive:** Hosted on Render's free tier, which spins down containers after 15 minutes of inactivity. To ensure immediate responsiveness for visitors, a keep-alive ping can be scheduled every 10 minutes via [UptimeRobot](https://uptimerobot.com) targeting `https://dataflow-flagsmith-a-b-experimentation-1.onrender.com/health`.
 
 ---

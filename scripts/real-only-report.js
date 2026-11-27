@@ -80,6 +80,16 @@ const AMENDMENT_2_INTERNAL_TESTS = {
   variant_b: { exposures: 0, conversions: 0 },
 };
 
+// Effective Baseline Subtracted (Snapshot 2 + Amendment 2 Internal Developer Smoke Tests)
+// Total subtracted for Phase 5 primary organic analysis: 120 Control (76 clicks), 94 Variant B (56 clicks)
+const EFFECTIVE_BASELINE = {
+  description: 'Effective Subtraction Baseline: Snapshot 2 (116/73/94/56) + Amendment 2 Smoke Tests (4/3/0/0)',
+  timestamp: '2026-11-28T02:45:00+05:30',
+  control:   { exposures: 120, conversions: 76 },
+  variant_b: { exposures: 94,  conversions: 56 },
+  total: 214,
+};
+
 // Phase 2 Window Net Traffic (85/15 Runtime Allocation Test)
 const PHASE_2_WINDOW = {
   description: 'Phase 2 Runtime Allocation Window (85/15 target)',
@@ -171,31 +181,19 @@ function computeBayesianPosterior(controlN, controlK, variantN, variantK, draws 
 function generateRealOnlyReport(options = {}) {
   // Cumulative totals from Flagsmith Cloud warehouse query
   const cumulative = options.cumulative || {
-    control:   { exposures: 116, conversions: 73 }, // Snapshot 2 baseline
+    control:   { exposures: 120, conversions: 76 }, // Effective Baseline (Snapshot 2 + Amendment 2 internal tests)
     variant_b: { exposures: 94,  conversions: 56 },
   };
 
-  // Gross Phase 5 traffic arriving past Snapshot 2 (00:30 IST)
-  const grossPhase5Control = {
-    exposures: Math.max(0, cumulative.control.exposures - SNAPSHOT_2.control.exposures),
-    conversions: Math.max(0, cumulative.control.conversions - SNAPSHOT_2.control.conversions),
-  };
-
-  const grossPhase5Variant = {
-    exposures: Math.max(0, cumulative.variant_b.exposures - SNAPSHOT_2.variant_b.exposures),
-    conversions: Math.max(0, cumulative.variant_b.conversions - SNAPSHOT_2.variant_b.conversions),
-  };
-
-  // Net Organic Phase 5 traffic: subtracts Amendment 2 internal developer smoke tests (4 exposures, 3 clicks)
-  // If cumulative has not yet ingested the verification tests (or equals Snapshot 2), net remains 0.
+  // Net Organic Phase 5 traffic: subtracts Effective Baseline (120/76/94/56)
   const phase5Control = {
-    exposures: Math.max(0, grossPhase5Control.exposures - AMENDMENT_2_INTERNAL_TESTS.control.exposures),
-    conversions: Math.max(0, grossPhase5Control.conversions - AMENDMENT_2_INTERNAL_TESTS.control.conversions),
+    exposures: Math.max(0, cumulative.control.exposures - EFFECTIVE_BASELINE.control.exposures),
+    conversions: Math.max(0, cumulative.control.conversions - EFFECTIVE_BASELINE.control.conversions),
   };
 
   const phase5Variant = {
-    exposures: Math.max(0, grossPhase5Variant.exposures - AMENDMENT_2_INTERNAL_TESTS.variant_b.exposures),
-    conversions: Math.max(0, grossPhase5Variant.conversions - AMENDMENT_2_INTERNAL_TESTS.variant_b.conversions),
+    exposures: Math.max(0, cumulative.variant_b.exposures - EFFECTIVE_BASELINE.variant_b.exposures),
+    conversions: Math.max(0, cumulative.variant_b.conversions - EFFECTIVE_BASELINE.variant_b.conversions),
   };
 
   const totalPhase5Exposures = phase5Control.exposures + phase5Variant.exposures;
@@ -210,6 +208,7 @@ function generateRealOnlyReport(options = {}) {
   console.log(`     └─ Timing note: 4 of the 9 exposures arrived prior to PREREGISTRATION commit (internal smoke tests).`);
   console.log(`   • Snapshot 2 (Cumulative at 50/50 Switch, 00:30 IST):        210 exposures (116 Control / 94 Variant B)`);
   console.log(`   • Developer Smoke Tests (02:25 IST, per Amendment 2):        4 exposures (4 Control / 0 Variant B, 3 clicks)`);
+  console.log(`   • Effective Subtraction Baseline:                            214 exposures (120 Control / 94 Variant B, 132 clicks)`);
   console.log(`   • Phase 5 Primary Organic Analysis (50/50 Target):           ${totalPhase5Exposures} exposures (${phase5Control.exposures} Control / ${phase5Variant.exposures} Variant B)\n`);
 
   // SRM Analysis
@@ -277,9 +276,10 @@ function generateRealOnlyReport(options = {}) {
 | **Snapshot 1** | Phase 1 Synthetic Baseline (27 Nov, 21:20 IST) | 107 | 71 | 94 | 56 | **201** | 50/50 (Simulated) |
 | **Phase 2 Window** | Runtime Reallocation Window (21:41 ➔ 00:30 IST) | 9 | 2 | 0 | 0 | **9** | 85/15 (Runtime Test) |
 | **Snapshot 2** | Cumulative Baseline at 50/50 Switch (00:30 IST) | 116 | 73 | 94 | 56 | **210** | Reference Snapshot |
-| **Developer Tests** | Migration Smoke Tests (02:25 IST, per Amendment 2) | 4 | 3 | 0 | 0 | **4** | Excluded |
+| **Developer Tests** | Migration Smoke Tests (02:25 IST, per Amendment 2) | 4 | 3 | 0 | 0 | **4** | Excluded Internal |
+| **Effective Baseline** | **Total Baseline Subtracted ($N_{\\text{Snap 2}} + N_{\\text{Internal}}$)** | **120** | **76** | **94** | **56** | **214** | **Subtracted Baseline** |
 | **Cumulative Telemetry** | Flagsmith Cloud Warehouse (Current) | ${cumulative.control.exposures} | ${cumulative.control.conversions} | ${cumulative.variant_b.exposures} | ${cumulative.variant_b.conversions} | **${cumulative.control.exposures + cumulative.variant_b.exposures}** | Pooled |
-| **Phase 5 Organic** | **Net Organic Traffic ($N_{\\text{cum}} - N_{\\text{Snap 2}} - N_{\\text{Internal}}$)** | **${phase5Control.exposures}** | **${phase5Control.conversions}** | **${phase5Variant.exposures}** | **${phase5Variant.conversions}** | **${totalPhase5Exposures}** | **50/50 Balanced** |
+| **Phase 5 Organic** | **Net Organic Traffic ($N_{\\text{cum}} - N_{\\text{Effective Baseline}}$)** | **${phase5Control.exposures}** | **${phase5Control.conversions}** | **${phase5Variant.exposures}** | **${phase5Variant.conversions}** | **${totalPhase5Exposures}** | **50/50 Balanced** |
 
 ### Timing, Telemetry Latency & Smoke Test Disclosures
 1. **Dashboard Refresh Timestamp:** Snapshot 2 was recorded at wall-clock 00:30 IST on 28 Nov, reflecting Flagsmith Cloud telemetry processed and settled up to **00:25 IST** (due to warehouse ingestion latency). Phase 5 strictly counts events accumulating after this boundary.
@@ -350,4 +350,5 @@ module.exports = {
   SNAPSHOT_2,
   PHASE_2_WINDOW,
   AMENDMENT_2_INTERNAL_TESTS,
+  EFFECTIVE_BASELINE,
 };

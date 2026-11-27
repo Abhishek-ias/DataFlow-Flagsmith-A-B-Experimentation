@@ -1,7 +1,7 @@
 require('dotenv').config();
 const { Flagsmith } = require('@flagsmith/nodejs');
 const { calculateSRM, exactBinomialProb } = require('../scripts/srm-check');
-const { computeBayesianPosterior, SNAPSHOT_1, SNAPSHOT_2, AMENDMENT_2_INTERNAL_TESTS } = require('../scripts/real-only-report');
+const { computeBayesianPosterior, SNAPSHOT_1, SNAPSHOT_2, AMENDMENT_2_INTERNAL_TESTS, EFFECTIVE_BASELINE } = require('../scripts/real-only-report');
 const assert = require('assert');
 
 async function runTestSuite() {
@@ -60,6 +60,9 @@ async function runTestSuite() {
   assert.strictEqual(SNAPSHOT_2.variant_b.exposures, 94, 'Snapshot 2 Variant B exposures must be 94');
   assert.strictEqual(AMENDMENT_2_INTERNAL_TESTS.control.exposures, 4, 'Amendment 2 internal Control exposures must be 4');
   assert.strictEqual(AMENDMENT_2_INTERNAL_TESTS.control.conversions, 3, 'Amendment 2 internal Control conversions must be 3');
+  assert.strictEqual(EFFECTIVE_BASELINE.control.exposures, 120, 'Effective Baseline Control exposures must be 120');
+  assert.strictEqual(EFFECTIVE_BASELINE.control.conversions, 76, 'Effective Baseline Control conversions must be 76');
+  assert.strictEqual(EFFECTIVE_BASELINE.total, 214, 'Effective Baseline total must be 214');
   
   const testPosterior = computeBayesianPosterior(10, 2, 10, 4, 1000);
   assert.strictEqual(testPosterior.isPriorOnly, false, 'Sample with exposures is not prior only');

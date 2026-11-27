@@ -18,8 +18,10 @@ $$\text{Phase 5 Primary Clicks} = K_{\text{dashboard}} - K_{\text{Snapshot 2}}$$
 | **Snapshot 1** | Phase 1 Synthetic Baseline (27 Nov, 21:20 IST) | 107 | 71 | 94 | 56 | **201** | 50/50 (Simulated) |
 | **Phase 2 Window** | Runtime Reallocation Test (21:41 ➔ 00:30 IST) | 9 | 2 | 0 | 0 | **9** | 85/15 (Runtime Test) |
 | **Snapshot 2** | Cumulative Baseline at 50/50 Switch (00:30 IST) | 116 | 73 | 94 | 56 | **210** | Reference Baseline |
+| **Developer Tests** | Migration Smoke Tests (02:25 IST, per Amendment 2) | 4 | 3 | 0 | 0 | **4** | Excluded Internal |
+| **Effective Baseline** | **Total Baseline Subtracted ($N_{\text{Snap 2}} + N_{\text{Internal}}$)** | **120** | **76** | **94** | **56** | **214** | **Subtracted Baseline** |
 | **Cumulative Telemetry** | Flagsmith Cloud Warehouse (Current) | $N_{c, \text{cum}}$ | $K_{c, \text{cum}}$ | $N_{b, \text{cum}}$ | $K_{b, \text{cum}}$ | $N_{\text{cum}}$ | Pooled Dashboard |
-| **Phase 5 Primary** | **Net Balanced Traffic ($N_{\text{cum}} - N_{\text{Snapshot 2}}$)** | $N_{c, \text{cum}} - 116$ | $K_{c, \text{cum}} - 73$ | $N_{b, \text{cum}} - 94$ | $K_{b, \text{cum}} - 56$ | **$N_{\text{Phase 5}}$** | **50/50 Balanced** |
+| **Phase 5 Primary** | **Net Organic Traffic ($N_{\text{cum}} - N_{\text{Effective Baseline}}$)** | $N_{c, \text{cum}} - 120$ | $K_{c, \text{cum}} - 76$ | $N_{b, \text{cum}} - 94$ | $K_{b, \text{cum}} - 56$ | **$N_{\text{Phase 5}}$** | **50/50 Balanced** |
 
 ### Telemetry Latency & Settling Timestamp
 Flagsmith Cloud aggregates event data into its ClickHouse warehouse asynchronously. Snapshot 2 was captured at wall-clock **00:30 IST on 28 Nov 2026**, corresponding to dashboard telemetry settled and processed up to **00:25 IST** (~5 minute pipeline settling buffer). Phase 5 primary traffic strictly accumulates after this boundary.

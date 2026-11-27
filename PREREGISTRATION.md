@@ -77,6 +77,6 @@ Data collection will proceed until the interim checkpoint or full sample complet
 - **Timing & Epistemic Validity:** 
   1. The exclusion rule is established and committed before public traffic accumulates on the replacement service.
   2. The exclusion is determined strictly by actor identity (engineering verification from internal developer environments), not by the variant assigned or conversion outcome.
-- **Accounting & Data Integrity:**
+- **Accounting & Effective Baseline Specification:**
   - In Flagsmith Cloud's cumulative warehouse counters, these internal verification requests appear under Control (4 exposures, 3 conversions).
-  - The independent evaluation engine (`scripts/real-only-report.js`) explicitly accounts for both Snapshot 2 and these pre-declared internal verification tests ($N_{\text{organic}} = N_{\text{cum}} - N_{\text{Snapshot 2}} - N_{\text{internal}}$) to guarantee that reported Phase 5 metrics reflect 100% organic visitor behavior.
+  - The effective baseline subtracted for Phase 5 primary evaluation is established as **120 Control exposures (76 clicks) and 94 Variant B exposures (56 clicks)** (total 214 exposures, 132 clicks), explicitly incorporating Snapshot 2 (116/73/94/56) plus the 4 Control verification exposures and 3 clicks ($N_{\text{organic}} = N_{\text{cum}} - N_{\text{Snapshot 2}} - N_{\text{internal}}$) to guarantee that reported Phase 5 metrics reflect 100% organic visitor behavior.

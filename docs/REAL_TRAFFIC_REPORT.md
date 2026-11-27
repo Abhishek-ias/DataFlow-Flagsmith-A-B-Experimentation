@@ -1,6 +1,6 @@
 # Real-Traffic Telemetry & Independent Bayesian Report
 
-**Evaluation Timestamp:** Fri, 27 Nov 2026 21:31:41 GMT  
+**Evaluation Timestamp:** Fri, 27 Nov 2026 21:39:37 GMT  
 **Analytical Framework:** Independent Beta-Binomial conjugate posterior simulation with dual-snapshot baseline subtraction  
 **Simpson's Paradox Guardrail:** Phase 5 (50/50 balanced allocation) is the **primary analysis**. Phase 2 (85/15 allocation) is partitioned and reported separately as historical context to avoid mixing differing time periods.
 
@@ -13,9 +13,10 @@
 | **Snapshot 1** | Phase 1 Synthetic Baseline (27 Nov, 21:20 IST) | 107 | 71 | 94 | 56 | **201** | 50/50 (Simulated) |
 | **Phase 2 Window** | Runtime Reallocation Window (21:41 ➔ 00:30 IST) | 9 | 2 | 0 | 0 | **9** | 85/15 (Runtime Test) |
 | **Snapshot 2** | Cumulative Baseline at 50/50 Switch (00:30 IST) | 116 | 73 | 94 | 56 | **210** | Reference Snapshot |
-| **Developer Tests** | Migration Smoke Tests (02:25 IST, per Amendment 2) | 4 | 3 | 0 | 0 | **4** | Excluded |
-| **Cumulative Telemetry** | Flagsmith Cloud Warehouse (Current) | 116 | 73 | 94 | 56 | **210** | Pooled |
-| **Phase 5 Organic** | **Net Organic Traffic ($N_{\text{cum}} - N_{\text{Snap 2}} - N_{\text{Internal}}$)** | **0** | **0** | **0** | **0** | **0** | **50/50 Balanced** |
+| **Developer Tests** | Migration Smoke Tests (02:25 IST, per Amendment 2) | 4 | 3 | 0 | 0 | **4** | Excluded Internal |
+| **Effective Baseline** | **Total Baseline Subtracted ($N_{\text{Snap 2}} + N_{\text{Internal}}$)** | **120** | **76** | **94** | **56** | **214** | **Subtracted Baseline** |
+| **Cumulative Telemetry** | Flagsmith Cloud Warehouse (Current) | 120 | 76 | 94 | 56 | **214** | Pooled |
+| **Phase 5 Organic** | **Net Organic Traffic ($N_{\text{cum}} - N_{\text{Effective Baseline}}$)** | **0** | **0** | **0** | **0** | **0** | **50/50 Balanced** |
 
 ### Timing, Telemetry Latency & Smoke Test Disclosures
 1. **Dashboard Refresh Timestamp:** Snapshot 2 was recorded at wall-clock 00:30 IST on 28 Nov, reflecting Flagsmith Cloud telemetry processed and settled up to **00:25 IST** (due to warehouse ingestion latency). Phase 5 strictly counts events accumulating after this boundary.
@@ -42,7 +43,7 @@
 
 ## 3. Independent Bayesian Inference (Phase 5 Primary Traffic)
 
-*Status: No organic Phase 5 visitors recorded yet (0 net visitors past Snapshot 2 and internal tests as of Fri, 27 Nov 2026 21:31:41 GMT). Empirical conversion rates and credible intervals will compute once organic visitor data accumulates.*
+*Status: No organic Phase 5 visitors recorded yet (0 net visitors past Snapshot 2 and internal tests as of Fri, 27 Nov 2026 21:39:37 GMT). Empirical conversion rates and credible intervals will compute once organic visitor data accumulates.*
 
 ---
 
