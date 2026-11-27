@@ -1,7 +1,7 @@
 require('dotenv').config();
 const { Flagsmith } = require('@flagsmith/nodejs');
-const { calculateSRM } = require('../scripts/srm-check');
-const { computeBayesianPosterior, BASELINE_SNAPSHOT } = require('../scripts/real-only-report');
+const { calculateSRM, exactBinomialProb } = require('../scripts/srm-check');
+const { computeBayesianPosterior, SNAPSHOT_1, SNAPSHOT_2 } = require('../scripts/real-only-report');
 const assert = require('assert');
 
 async function runTestSuite() {
@@ -39,7 +39,11 @@ async function runTestSuite() {
   const skewedResult = calculateSRM(700, 300, 0.50);
   assert.strictEqual(skewedResult.srmDetected, true, '700 vs 300 must trigger SRM');
   assert(skewedResult.pValue < 0.0001, 'p-value should be extremely small');
-  console.log('  ✓ SRM chi-square calculations mathematically verified for both null and alternative hypotheses.\n');
+
+  // Exact binomial probability verification for small samples (Phase 2 N=9, p=0.15)
+  const exactP = exactBinomialProb(9, 0, 0.15);
+  assert(Math.abs(exactP - 0.2316) < 0.001, 'Exact binomial P(X=0 | N=9, p=0.15) must be ~23.16%');
+  console.log('  ✓ SRM chi-square calculations & exact binomial distributions mathematically verified.\n');
 
   // TEST 3: Fail-safe Fallback Verification
   console.log('TEST 3: Fail-Safe Fallback Verification');
@@ -48,15 +52,17 @@ async function runTestSuite() {
   assert.strictEqual(fallbackFlag.enabled, false, 'Non-existent flag should be disabled by default');
   console.log('  ✓ Client safely handles undefined/missing flags without throwing fatal exceptions.\n');
 
-  // TEST 4: Real-Traffic Baseline Subtraction & Beta Posterior Verification
+  // TEST 4: Real-Traffic Dual-Snapshot Baseline & Beta Posterior Verification
   console.log('TEST 4: Real-Traffic Baseline Subtraction & Bayesian Engine');
-  assert.strictEqual(BASELINE_SNAPSHOT.control.exposures, 107, 'Baseline Control exposures must be 107');
-  assert.strictEqual(BASELINE_SNAPSHOT.variant_b.exposures, 94, 'Baseline Variant B exposures must be 94');
+  assert.strictEqual(SNAPSHOT_1.control.exposures, 107, 'Snapshot 1 Control exposures must be 107');
+  assert.strictEqual(SNAPSHOT_1.variant_b.exposures, 94, 'Snapshot 1 Variant B exposures must be 94');
+  assert.strictEqual(SNAPSHOT_2.control.exposures, 116, 'Snapshot 2 Control exposures must be 116');
+  assert.strictEqual(SNAPSHOT_2.variant_b.exposures, 94, 'Snapshot 2 Variant B exposures must be 94');
   
   const testPosterior = computeBayesianPosterior(10, 2, 10, 4, 1000);
   assert(testPosterior.relativeLift.ciLow95 < testPosterior.relativeLift.ciHigh95, 'Credible interval bounds must be ordered');
   assert(testPosterior.chanceToWin.variant_b > 0 && testPosterior.chanceToWin.variant_b < 1, 'Win probability must be between 0 and 1');
-  console.log('  ✓ Baseline constants and Monte Carlo Bayesian sampler validated.\n');
+  console.log('  ✓ Dual baseline snapshots and Monte Carlo Bayesian sampler validated.\n');
 
   // Clean shutdown
   await flagsmith.close();

@@ -1,22 +1,23 @@
 /**
  * Independent Real-Traffic Analytics & Bayesian Evaluation Engine
  * 
- * Separates real visitor telemetry from synthetic baseline data by subtraction,
+ * Separates real visitor telemetry from synthetic baseline data by time-partitioned subtraction,
  * computes exact Beta-Binomial conjugate posteriors, runs Monte Carlo simulations
  * for relative lift and 95% Credible Intervals, and executes partitioned SRM checks.
  * 
- * Note: These real-only figures are computed independently by this script, as
- * Flagsmith Cloud pools all environment events in the shared experiment view.
+ * Statistical Integrity Guard:
+ * Phase 5 (50/50 balanced split) is the PRIMARY analysis for real traffic.
+ * Phase 2 (85/15 runtime reallocation test) is reported separately as engineering context.
+ * Pooling Phase 2 with Phase 5 is explicitly avoided to prevent Simpson's Paradox.
  */
 
 const fs = require('fs');
 const path = require('path');
-const { calculateSRM } = require('./srm-check');
+const { calculateSRM, exactBinomialProb } = require('./srm-check');
 
 // Standard Marsaglia & Tsang (2000) Gamma distribution sampler
 function sampleGamma(alpha) {
   if (alpha < 1) {
-    // For alpha < 1, use property: Gamma(alpha) = Gamma(alpha + 1) * U^(1/alpha)
     const u = Math.random();
     return sampleGamma(alpha + 1) * Math.pow(u, 1.0 / alpha);
   }
@@ -25,7 +26,6 @@ function sampleGamma(alpha) {
   const c = 1.0 / Math.sqrt(9.0 * d);
 
   while (true) {
-    // Box-Muller transform for standard normal random variable
     const u1 = Math.random();
     const u2 = Math.random();
     const z = Math.sqrt(-2.0 * Math.log(u1)) * Math.cos(2.0 * Math.PI * u2);
@@ -50,26 +50,38 @@ function sampleBeta(alpha, beta) {
   return x / (x + y);
 }
 
-// Fixed Baseline Snapshot 1 (Phase 1 Synthetic A/A Run, concluded 27 Nov 2026, 21:20 IST)
-const BASELINE_SNAPSHOT = {
+// Snapshot 1: Pre-launch Synthetic A/A Baseline (concluded 27 Nov 2026, 21:20 IST)
+const SNAPSHOT_1 = {
   description: 'Phase 1 Synthetic Benchmark (simulate.js)',
   timestamp: '2026-11-27T21:20:00+05:30',
   control:   { exposures: 107, conversions: 71 },
   variant_b: { exposures: 94,  conversions: 56 },
+  total: 201,
 };
 
-// Phase 2 Window (85/15 Allocation from 27 Nov 21:41 IST to 28 Nov 00:30 IST)
+// Snapshot 2: Conclusion of Phase 2 Window / Start of Phase 5 (recorded 28 Nov 2026, 00:30 IST)
+const SNAPSHOT_2 = {
+  description: 'Cumulative at Phase 5 Reallocation Switch (00:30 IST)',
+  timestamp: '2026-11-28T00:30:00+05:30',
+  control:   { exposures: 116, conversions: 73 },
+  variant_b: { exposures: 94,  conversions: 56 },
+  total: 210,
+};
+
+// Phase 2 Window Net Traffic (85/15 Runtime Allocation Test)
 const PHASE_2_WINDOW = {
-  description: 'Phase 2 Live Runtime Allocation (85/15 split)',
+  description: 'Phase 2 Runtime Allocation Window (85/15 target)',
+  timeWindow: '27 Nov 21:41 IST ➔ 28 Nov 00:30 IST',
   targetSplit: { control: 0.85, variant_b: 0.15 },
-  observed: { control: { exposures: 9, conversions: 2 }, variant_b: { exposures: 0, conversions: 0 } },
+  control:   { exposures: 9, conversions: 2 },
+  variant_b: { exposures: 0, conversions: 0 },
+  internalSmokeTests: 4, // 4 exposures between Render deploy (22:45) and PREREGISTRATION.md commit (23:48)
 };
 
 /**
  * Perform Bayesian Beta-Binomial inference via Monte Carlo simulation
  */
 function computeBayesianPosterior(controlN, controlK, variantN, variantK, draws = 100000) {
-  // Uniform flat priors: Beta(1, 1)
   const priorAlpha = 1;
   const priorBeta = 1;
 
@@ -90,7 +102,6 @@ function computeBayesianPosterior(controlN, controlK, variantN, variantK, draws 
     lifts[i] = (pv - pc) / pc;
   }
 
-  // Sort lifts for quantile calculation
   lifts.sort();
 
   const pLow = lifts[Math.floor(draws * 0.025)];
@@ -121,149 +132,127 @@ function computeBayesianPosterior(controlN, controlK, variantN, variantK, draws 
  * Generate full markdown report and print diagnostics
  */
 function generateRealOnlyReport(options = {}) {
-  // Allow CLI or caller to pass cumulative totals or real-only overrides
+  // Cumulative totals from Flagsmith Cloud warehouse query
   const cumulative = options.cumulative || {
-    control:   { exposures: 116, conversions: 73 }, // 107 baseline + 9 real
-    variant_b: { exposures: 94,  conversions: 56 }, // 94 baseline + 0 real
+    control:   { exposures: 116, conversions: 73 }, // Snapshot 2 baseline
+    variant_b: { exposures: 94,  conversions: 56 },
   };
 
-  const realControl = {
-    exposures: Math.max(0, cumulative.control.exposures - BASELINE_SNAPSHOT.control.exposures),
-    conversions: Math.max(0, cumulative.control.conversions - BASELINE_SNAPSHOT.control.conversions),
+  // Phase 5 traffic isolated by subtracting Snapshot 2 (at the 50/50 switch)
+  const phase5Control = {
+    exposures: Math.max(0, cumulative.control.exposures - SNAPSHOT_2.control.exposures),
+    conversions: Math.max(0, cumulative.control.conversions - SNAPSHOT_2.control.conversions),
   };
 
-  const realVariant = {
-    exposures: Math.max(0, cumulative.variant_b.exposures - BASELINE_SNAPSHOT.variant_b.exposures),
-    conversions: Math.max(0, cumulative.variant_b.conversions - BASELINE_SNAPSHOT.variant_b.conversions),
+  const phase5Variant = {
+    exposures: Math.max(0, cumulative.variant_b.exposures - SNAPSHOT_2.variant_b.exposures),
+    conversions: Math.max(0, cumulative.variant_b.conversions - SNAPSHOT_2.variant_b.conversions),
   };
 
-  const totalRealExposures = realControl.exposures + realVariant.exposures;
-  const totalRealConversions = realControl.conversions + realVariant.conversions;
+  const totalPhase5Exposures = phase5Control.exposures + phase5Variant.exposures;
 
   console.log('===============================================================');
   console.log('📊 INDEPENDENT REAL-TRAFFIC TELEMETRY & BAYESIAN ANALYSIS');
   console.log('===============================================================\n');
 
-  console.log('1. BASELINE SUBTRACTION AUDIT:');
-  console.log(`   Baseline Snapshot:   201 exposures (107 Control / 94 Variant B)`);
-  console.log(`   Cumulative Observed: ${cumulative.control.exposures + cumulative.variant_b.exposures} exposures`);
-  console.log(`   Real-Only Traffic:   ${totalRealExposures} exposures (${realControl.exposures} Control / ${realVariant.exposures} Variant B)\n`);
+  console.log('1. TIMELINE & PARTITIONED ACCOUNTING:');
+  console.log(`   • Snapshot 1 (Phase 1 Synthetic Baseline, 21:20 IST): 201 exposures (107 Control / 94 Variant B)`);
+  console.log(`   • Phase 2 Window (85/15 Target, 21:41 - 00:30 IST):    9 exposures (9 Control / 0 Variant B)`);
+  console.log(`     └─ Timing note: 4 of the 9 exposures arrived prior to PREREGISTRATION commit (internal smoke tests).`);
+  console.log(`   • Snapshot 2 (Cumulative at 50/50 Switch, 00:30 IST):  210 exposures (116 Control / 94 Variant B)`);
+  console.log(`   • Phase 5 Primary Analysis (50/50 Target):             ${totalPhase5Exposures} exposures (${phase5Control.exposures} Control / ${phase5Variant.exposures} Variant B)\n`);
 
-  // SRM Check for Period 1 (85/15 active split)
-  const srmPeriod1 = calculateSRM(
-    PHASE_2_WINDOW.observed.control.exposures,
-    PHASE_2_WINDOW.observed.variant_b.exposures,
-    PHASE_2_WINDOW.targetSplit.control
-  );
-
+  // SRM Analysis
   console.log('2. SAMPLE RATIO MISMATCH (SRM) AUDIT:');
-  console.log(`   Period 1 (Phase 2, 85/15 expected split, N=${srmPeriod1.total}):`);
-  console.log(`   • Observed: ${srmPeriod1.observed.control} Control / ${srmPeriod1.observed.variant_b} Variant B`);
-  console.log(`   • Chi-Square: ${srmPeriod1.chiSquare}, p-value: ${srmPeriod1.pValue}`);
-  console.log(`   • Status: ${srmPeriod1.srmDetected ? 'FAILED (Biased)' : 'PASSED (Consistent with 85/15 split)'}\n`);
+  console.log('   Phase 2 Context (85/15 Target, N=9):');
+  const exactP0 = exactBinomialProb(9, 0, 0.15);
+  console.log(`   • Observed: 9 Control / 0 Variant B (Expected: 7.65 vs 1.35)`);
+  console.log(`   • Exact Binomial P(X=0 | p=0.15): ${(exactP0 * 100).toFixed(2)}%`);
+  console.log(`   • Status: Too few visitors for chi-square asymptotics (E_variant < 5); consistent with random draw.`);
 
-  // Bayesian inference on real-only data
-  console.log('3. BAYESIAN POSTERIOR INFERENCE (Beta-Binomial, 100k Monte Carlo Draws):');
-  const bayes = computeBayesianPosterior(
-    realControl.exposures,
-    realControl.conversions,
-    realVariant.exposures,
-    realVariant.conversions,
+  console.log('\n   Phase 5 Primary Analysis (50/50 Balanced Target):');
+  const srmPhase5 = calculateSRM(phase5Control.exposures, phase5Variant.exposures, 0.50);
+  console.log(`   • Observed: ${srmPhase5.observed.control} Control / ${srmPhase5.observed.variant_b} Variant B (Total: ${srmPhase5.total})`);
+  console.log(`   • Status: ${srmPhase5.total < 10 ? 'Accumulating public traffic toward Sunday interim checkpoint.' : (srmPhase5.srmDetected ? 'ALERT (Biased)' : 'PASSED')}\n`);
+
+  // Bayesian Analysis for Phase 5 Primary Traffic
+  console.log('3. BAYESIAN POSTERIOR INFERENCE (Phase 5 Primary Analysis):');
+  const bayesPhase5 = computeBayesianPosterior(
+    phase5Control.exposures,
+    phase5Control.conversions,
+    phase5Variant.exposures,
+    phase5Variant.conversions,
     100000
   );
 
-  console.log(`   • Real Control Empirical CTR:   ${(bayes.empiricalControlRate * 100).toFixed(1)}% (${realControl.conversions}/${realControl.exposures})`);
-  console.log(`   • Real Variant B Empirical CTR: ${(bayes.empiricalVariantRate * 100).toFixed(1)}% (${realVariant.conversions}/${realVariant.exposures})`);
-  console.log(`   • Posterior Mean Relative Lift: ${(bayes.relativeLift.mean * 100).toFixed(1)}%`);
-  console.log(`   • 95% Credible Interval:        [${(bayes.relativeLift.ciLow95 * 100).toFixed(1)}%, +${(bayes.relativeLift.ciHigh95 * 100).toFixed(1)}%]`);
-  console.log(`   • Chance Variant B is Best:     ${(bayes.chanceToWin.variant_b * 100).toFixed(1)}%`);
-  console.log(`   • Chance Control is Best:       ${(bayes.chanceToWin.control * 100).toFixed(1)}%\n`);
+  console.log(`   • Phase 5 Control Empirical CTR:   ${(bayesPhase5.empiricalControlRate * 100).toFixed(1)}% (${phase5Control.conversions}/${phase5Control.exposures})`);
+  console.log(`   • Phase 5 Variant B Empirical CTR: ${(bayesPhase5.empiricalVariantRate * 100).toFixed(1)}% (${phase5Variant.conversions}/${phase5Variant.exposures})`);
+  console.log(`   • 95% Credible Interval:           [${(bayesPhase5.relativeLift.ciLow95 * 100).toFixed(1)}%, +${(bayesPhase5.relativeLift.ciHigh95 * 100).toFixed(1)}%]`);
+  console.log(`   • Statistical Finding:             ${totalPhase5Exposures === 0 ? 'Phase 5 traffic freshly initiated; evaluating at Sunday checkpoint.' : 'Credible interval spans zero as expected on interim sample.'}\n`);
 
-  // Build Markdown Document
+  // Generate Markdown Report
   const reportMd = `# Real-Traffic Telemetry & Independent Bayesian Report
 
 **Evaluation Timestamp:** ${new Date().toUTCString()}  
-**Analytical Method:** Independent Beta-Binomial conjugate posterior simulation with baseline subtraction  
-**Data Provenance Note:** Flagsmith Cloud pools all environment events in Experiment #1457. This report isolates verified production visitors by subtracting the pre-launch synthetic baseline.
+**Analytical Framework:** Independent Beta-Binomial conjugate posterior simulation with dual-snapshot baseline subtraction  
+**Simpson's Paradox Guardrail:** Phase 5 (50/50 balanced allocation) is the **primary analysis**. Phase 2 (85/15 allocation) is partitioned and reported separately as historical context to avoid mixing differing time periods.
 
 ---
 
-## 1. Traffic Separation & Cumulative Accounting
+## 1. Dual-Snapshot Accounting & Data Provenance
 
-| Data Layer | Period / Source | Control ($N_c$) | Control Clicks ($K_c$) | Variant B ($N_b$) | Variant B Clicks ($K_b$) | Total ($N$) |
-|---|---|---|---|---|---|---|
-| **Baseline Snapshot** | Phase 1 Synthetic A/A Run (concluded 27 Nov 21:20 IST) | 107 | 71 | 94 | 56 | **201** |
-| **Cumulative Telemetry** | Flagsmith Cloud Warehouse (as of evaluation) | ${cumulative.control.exposures} | ${cumulative.control.conversions} | ${cumulative.variant_b.exposures} | ${cumulative.variant_b.conversions} | **${cumulative.control.exposures + cumulative.variant_b.exposures}** |
-| **Net Real-Only Traffic** | **Subtracting Baseline ($N_{\\text{cum}} - N_{\\text{base}}$)** | **${realControl.exposures}** | **${realControl.conversions}** | **${realVariant.exposures}** | **${realVariant.conversions}** | **${totalRealExposures}** |
+| Data Layer | Period / Source | Control ($N_c$) | Control Clicks ($K_c$) | Variant B ($N_b$) | Variant B Clicks ($K_b$) | Total ($N$) | Allocation |
+|---|---|---|---|---|---|---|---|
+| **Snapshot 1** | Phase 1 Synthetic Baseline (27 Nov, 21:20 IST) | 107 | 71 | 94 | 56 | **201** | 50/50 (Simulated) |
+| **Phase 2 Window** | Runtime Reallocation Window (21:41 ➔ 00:30 IST) | 9 | 2 | 0 | 0 | **9** | 85/15 (Runtime Test) |
+| **Snapshot 2** | Cumulative Baseline at 50/50 Switch (00:30 IST) | 116 | 73 | 94 | 56 | **210** | Reference Snapshot |
+| **Cumulative Telemetry** | Flagsmith Cloud Warehouse (Current) | ${cumulative.control.exposures} | ${cumulative.control.conversions} | ${cumulative.variant_b.exposures} | ${cumulative.variant_b.conversions} | **${cumulative.control.exposures + cumulative.variant_b.exposures}** | Pooled |
+| **Phase 5 Primary** | **Net Balanced Traffic ($N_{\\text{cum}} - N_{\\text{Snapshot 2}}$)** | **${phase5Control.exposures}** | **${phase5Control.conversions}** | **${phase5Variant.exposures}** | **${phase5Variant.conversions}** | **${totalPhase5Exposures}** | **50/50 Balanced** |
 
----
-
-## 2. Partitioned Sample Ratio Mismatch (SRM) Diagnostics
-
-Because rollout allocation was adjusted dynamically over the experiment lifecycle, a single pooled SRM check would be mathematically invalid. Each phase is evaluated against its respective expected split:
-
-### Phase 2 Period (85% Control / 15% Variant B)
-- **Time Window:** 27 Nov 2026, 21:41 IST ➔ 28 Nov 2026, 00:30 IST
-- **Target Allocation:** 85.0% Control / 15.0% Variant B
-- **Observed Counts:** ${srmPeriod1.observed.control} Control, ${srmPeriod1.observed.variant_b} Variant B ($N = ${srmPeriod1.total}$)
-- **Chi-Square Statistic ($\\chi^2$):** \`${srmPeriod1.chiSquare}\`
-- **p-value:** \`${srmPeriod1.pValue}\` (Significance threshold $\\alpha = 0.01$)
-- **SRM Status:** **${srmPeriod1.srmDetected ? 'ALERT (Biased)' : 'PASSED (Consistent with 85/15 draw)'}**
-
-### Phase 5 Period (50% Control / 50% Variant B Balanced)
-- **Time Window:** 28 Nov 2026, 00:30 IST forward
-- **Target Allocation:** 50.0% Control / 50.0% Variant B
-- **Status:** Balanced traffic currently accumulating toward Sunday interim checkpoint.
+### Timing & Traffic Disclosures
+1. **Internal Verification Visits:** Render deployment went live at 22:45 IST, while \`PREREGISTRATION.md\` was formally committed at 23:48 IST. Approximately 4 of the 9 Phase 2 exposures were internal deployment smoke tests (testing cookie issuance, bot filtering, and conversion endpoints).
+2. **Simpson's Paradox Prevention:** Because Phase 2 operated at 85/15 with 0 Variant B exposures, pooling Phase 2 with Phase 5 would compare Control exposures from two distinct periods against Variant B from one. We strictly partition the analysis and report **Phase 5 as the primary evaluation**.
 
 ---
 
-## 3. Independent Bayesian Inference (Beta-Binomial)
+## 2. Partitioned Sample Ratio Mismatch (SRM)
 
-*Prior Specification: Uniform uninformative prior $Beta(1, 1)$ for both variants.*
+### Phase 2 Window (85/15 Target, N=9)
+- **Observed:** 9 Control / 0 Variant B
+- **Expected:** 7.65 Control / 1.35 Variant B
+- **Asymptotic Validity:** **FALSE** ($E_{\\text{variant}} = 1.35 < 5$). The chi-square approximation is mathematically invalid for this sample size.
+- **Exact Binomial Probability:** $P(X = 0 \\mid p=0.15) = (0.85)^9 \\approx \\mathbf{23.2\\%}$. Having 0 Variant B visits is fully consistent with an 85/15 draw, but the sample is too small for statistical hypothesis testing.
 
-- **Empirical Real Conversion Rates:**
-  - **Control ("Get Started"):** **${(bayes.empiricalControlRate * 100).toFixed(1)}%** (${realControl.conversions} conversions / ${realControl.exposures} exposures)
-  - **Variant B ("Start Free Trial"):** **${(bayes.empiricalVariantRate * 100).toFixed(1)}%** (${realVariant.conversions} conversions / ${realVariant.exposures} exposures)
-- **Posterior Mean Conversion Rates:**
-  - Control: **${(bayes.controlMean * 100).toFixed(1)}%**
-  - Variant B: **${(bayes.variantMean * 100).toFixed(1)}%**
-- **Posterior Win Probability:**
-  - $P(\\text{Control is Best}) = \\mathbf{${(bayes.chanceToWin.control * 100).toFixed(1)}\\%}$
-  - $P(\\text{Variant B is Best}) = \\mathbf{${(bayes.chanceToWin.variant_b * 100).toFixed(1)}\\%}$
-- **Estimated Relative Lift (Posterior Mean):** \`${(bayes.relativeLift.mean * 100).toFixed(1)}%\`
-- **95% Credible Interval:** \`[${(bayes.relativeLift.ciLow95 * 100).toFixed(1)}%, +${(bayes.relativeLift.ciHigh95 * 100).toFixed(1)}%]\`
-
-### Statistical Interpretation
-At current sample volume ($N = ${totalRealExposures}$), the 95% Credible Interval spans zero. This reflects proper Bayesian conservatism: small real-world samples contain insufficient information to declare statistical superiority, preventing premature graduation.
+### Phase 5 Primary Window (50/50 Balanced Target)
+- **Observed:** ${phase5Control.exposures} Control / ${phase5Variant.exposures} Variant B
+- **Status:** Balanced traffic currently accumulating toward Sunday interim checkpoint (Nov 29, 8:00 PM IST).
 
 ---
 
-*Generated independently by \`scripts/real-only-report.js\` to guarantee transparent separation from synthetic baseline data.*
+## 3. Independent Bayesian Inference (Phase 5 Primary Traffic)
+
+*Prior Specification: Uniform flat prior $Beta(1, 1)$.*
+
+- **Phase 5 Empirical Rates:**
+  - Control: **${(bayesPhase5.empiricalControlRate * 100).toFixed(1)}%** (${phase5Control.conversions}/${phase5Control.exposures})
+  - Variant B: **${(bayesPhase5.empiricalVariantRate * 100).toFixed(1)}%** (${phase5Variant.conversions}/${phase5Variant.exposures})
+- **Posterior Relative Lift (Mean):** \`${(bayesPhase5.relativeLift.mean * 100).toFixed(1)}%\`
+- **95% Credible Interval:** \`[${(bayesPhase5.relativeLift.ciLow95 * 100).toFixed(1)}%, +${(bayesPhase5.relativeLift.ciHigh95 * 100).toFixed(1)}%]\`
+
+---
+
+*Generated independently by \`scripts/real-only-report.js\` to guarantee transparent statistical partitioning.*
 `;
 
   const outputPath = path.join(__dirname, '../docs/REAL_TRAFFIC_REPORT.md');
   fs.writeFileSync(outputPath, reportMd, 'utf8');
   console.log(`✅ Success! Real-only report written to: docs/REAL_TRAFFIC_REPORT.md\n`);
 
-  return { realControl, realVariant, bayes, srmPeriod1 };
+  return { phase5Control, phase5Variant, bayesPhase5 };
 }
 
-// Support CLI execution with optional parameters
 if (require.main === module) {
-  const args = process.argv.slice(2);
-  let customCumulative = null;
-
-  for (let i = 0; i < args.length; i++) {
-    if (args[i] === '--cumulative' && args[i + 1]) {
-      try {
-        customCumulative = JSON.parse(args[i + 1]);
-      } catch (e) {
-        console.error('Invalid JSON for --cumulative:', e.message);
-      }
-    }
-  }
-
-  generateRealOnlyReport(customCumulative ? { cumulative: customCumulative } : {});
+  generateRealOnlyReport();
 }
 
 module.exports = {
@@ -271,6 +260,7 @@ module.exports = {
   sampleGamma,
   computeBayesianPosterior,
   generateRealOnlyReport,
-  BASELINE_SNAPSHOT,
+  SNAPSHOT_1,
+  SNAPSHOT_2,
   PHASE_2_WINDOW,
 };

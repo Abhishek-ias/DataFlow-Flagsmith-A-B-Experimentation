@@ -10,8 +10,10 @@ An A/B testing implementation built for **Toggle Wars: The Flagsmith Experimenta
 - **Tested Component:** SaaS hero Call-to-Action (CTA) button copy: **Control** (`"Get Started"`) vs **Variant B** (`"Start Free Trial"`).
 - **Primary Metric:** `button_click` (Occurrence aggregation, Flagsmith Metric `#1515`).
 - **Result Summary:** Pipeline validated (A/A benchmark, $N=201$, 95% Credible Interval spanning zero as expected). Real visitor traffic accumulating toward Sunday interim checkpoint.
-- **Real Traffic Status:** **9 verified real exposures as of 28 Nov 2026, 00:25 IST** (Control: 9 exposures / 2 clicks; Variant B: 0 exposures / 0 clicks — reflecting the temporary 85/15 Phase 2 allocation prior to the Phase 5 50/50 rebalance).
-- **Demo Video:** [2-Minute Screen Walkthrough (YouTube / Video Portal)](#demo-video)
+- **Real Traffic Status:**
+  - *Phase 2 Runtime Reallocation Window (85/15, 27 Nov 21:41 ➔ 28 Nov 00:30 IST):* 9 exposures (9 Control / 0 Variant B), 2 clicks (4 internal deployment smoke tests, 5 external visits).
+  - *Phase 5 Primary Analysis Window (50/50 Balanced, 28 Nov 00:30 IST ➔ Present):* Active public accumulation toward Sunday interim checkpoint (sample size and credible intervals recomputed from observed real baseline).
+- **Demo Video:** [2-Minute Screen Walkthrough (Recording in progress — will be linked prior to Nov 29 deadline)](#demo-video)
 
 <div align="center">
   <img src="docs/screenshots/dashboard-overview.png" alt="Flagsmith Cloud Experiment Dashboard" width="850" />
@@ -38,13 +40,12 @@ In `simulate.js`, both arms were executed with the **exact same flat 60% convers
 - **Control:** 107 exposures, 71 clicks (66.4% click rate)
 - **Variant B:** 94 exposures, 56 clicks (59.6% click rate)
 - **Bayesian Engine Output:** Flagsmith reported an 85% posterior probability for Control, with a 95% Credible Interval of `[-29.6%, +9.1%]`.
-- **Finding:** Because both arms had identical underlying probabilities, the observed spread was expected random variance. **An interval spanning zero is the expected outcome of an A/A run.** Note that Control's 85% posterior probability sounds more decisive than it is on such a small sample ($N=201$); without true underlying lift, it is simply random sampling variance. This confirms the engine correctly prevented declaring a premature winner.
+- **Finding:** Because both arms had identical underlying probabilities, the observed spread was expected random variance. **An interval spanning zero is the expected outcome of an A/A run.** Note that Control's 85% posterior probability sounds more decisive than it is on such a small sample ($N=201$); without true underlying lift, it is simply random sampling variance.
 
-### 2. Real-World Traffic & Interim Checkpoint
+### 2. Real-World Traffic: Phase 5 as Primary Analysis & Interim Checkpoint
 Real-world traffic is governed by [PREREGISTRATION.md](PREREGISTRATION.md):
-- **Full Target Sensitivity (Horizon A):** Detect a $+20\%$ relative lift ($10\% \to 12\%$) with $\approx 3,840$ visitors per arm ($\approx 7,680$ total).
-- **Hackathon Sensitivity Target (Horizon B):** Detect a $+40\%$ relative lift ($10\% \to 14\%$) with $\approx 1,032$ visitors per arm ($\approx 2,064$ total).
-- **Sunday Interim Checkpoint (Nov 29, 8:00 PM IST):** Because 2,064 visitors cannot be guaranteed over a weekend without paid traffic, Sunday's submission will report an **interim descriptive evaluation** on whatever genuine traffic has accumulated ($N \ge 150-300$), recomputing empirical baseline click rates and Bayesian credible intervals from live visitors.
+- **Partitioning Principle (Simpson's Paradox Prevention):** During runtime reallocation testing (Phase 2), the split was temporarily set to 85/15, resulting in 9 Control and 0 Variant B exposures. If Phase 2 were pooled with subsequent 50/50 traffic, Control would span two time periods while Variant B spans only one — introducing classic Simpson's paradox. We therefore **designate Phase 5 (50/50 balanced traffic) as the primary analysis**, and report Phase 2 separately as historical runtime-testing context.
+- **Sensitivity & Baseline Assumptions:** Pre-registration planned for an assumed 10% baseline click rate (Horizon A: $\pm 20\%$ relative lift, $N \approx 7,680$; Horizon B: $\pm 40\%$ relative lift, $N \approx 2,064$). Because traffic accumulates naturally over a single weekend, Sunday's submission (Nov 29, 8:00 PM IST) will report an **interim descriptive evaluation** ($N \ge 150-300$), recomputing required sample sizes and credible intervals directly from the observed real baseline.
 
 ---
 
@@ -52,22 +53,26 @@ Real-world traffic is governed by [PREREGISTRATION.md](PREREGISTRATION.md):
 
 Because Flagsmith Cloud pools all events received by an environment inside Experiment `#1457`, real visitor traffic entering through the live Render deployment shares the dashboard view with our initial benchmark.
 
-### Separation Methodology (Baseline Subtraction)
-To extract clean, real-only visitor metrics without data contamination, we recorded the exact baseline snapshot on **27 Nov 2026 at 21:20 IST** at the conclusion of synthetic validation:
+### Dual-Snapshot Accounting & Data Provenance
+To cleanly extract real visitor telemetry without synthetic data contamination, we recorded two immutable baseline snapshots:
+- **Snapshot 1 (27 Nov 2026, 21:20 IST):** Conclusion of Phase 1 synthetic validation (201 exposures, 127 clicks).
+- **Snapshot 2 (28 Nov 2026, 00:30 IST):** Cumulative baseline at the moment the live allocation was switched back to 50/50 for public traffic (210 exposures, 129 clicks).
 
-$$\text{Real Exposures} = N_{\text{dashboard}} - N_{\text{baseline}}$$
-$$\text{Real Clicks} = K_{\text{dashboard}} - K_{\text{baseline}}$$
+$$\text{Phase 5 Primary Traffic} = N_{\text{dashboard}} - N_{\text{Snapshot 2}}$$
+$$\text{Phase 5 Primary Clicks} = K_{\text{dashboard}} - K_{\text{Snapshot 2}}$$
 
-| Parameter | Baseline Snapshot (Synthetic A/A) | Live Dashboard (Cumulative) | Real Visitors (Real-Only) |
-|---|---|---|---|
-| **Control Exposures ($N_c$)** | **107** | $N_{c, \text{total}}$ | $N_{c, \text{total}} - 107$ |
-| **Control Clicks ($K_c$)** | **71** | $K_{c, \text{total}}$ | $K_{c, \text{total}} - 71$ |
-| **Variant B Exposures ($N_b$)** | **94** | $N_{b, \text{total}}$ | $N_{b, \text{total}} - 94$ |
-| **Variant B Clicks ($K_b$)** | **56** | $K_{b, \text{total}}$ | $K_{b, \text{total}} - 56$ |
-| **Total Benchmark Count** | **201 exposures / 127 clicks** | Cumulative Telemetry | Independent Evaluation (`npm run report:real`) |
+| Data Layer | Period / Source | Control ($N_c$) | Control Clicks ($K_c$) | Variant B ($N_b$) | Variant B Clicks ($K_b$) | Total ($N$) | Allocation |
+|---|---|---|---|---|---|---|---|
+| **Snapshot 1** | Phase 1 Synthetic Baseline (27 Nov, 21:20 IST) | 107 | 71 | 94 | 56 | **201** | 50/50 (Simulated) |
+| **Phase 2 Window** | Runtime Reallocation Window (21:41 ➔ 00:30 IST) | 9 | 2 | 0 | 0 | **9** | 85/15 (Runtime Test) |
+| **Snapshot 2** | Cumulative Baseline at 50/50 Switch (00:30 IST) | 116 | 73 | 94 | 56 | **210** | Reference Baseline |
+| **Cumulative Telemetry** | Flagsmith Cloud Warehouse (Current) | $N_{c, \text{cum}}$ | $K_{c, \text{cum}}$ | $N_{b, \text{cum}}$ | $K_{b, \text{cum}}$ | $N_{\text{cum}}$ | Pooled Dashboard |
+| **Phase 5 Primary** | **Net Balanced Traffic ($N_{\text{cum}} - N_{\text{Snapshot 2}}$)** | $N_{c, \text{cum}} - 116$ | $K_{c, \text{cum}} - 73$ | $N_{b, \text{cum}} - 94$ | $K_{b, \text{cum}} - 56$ | **$N_{\text{Phase 5}}$** | **50/50 Balanced** |
 
-### Verification of Zero Contamination Window
-We verified that **no events arrived between 21:20 IST (baseline snapshot) and 21:41 IST (Phase 2 reallocation)**: the production server was not yet deployed to Render (deployed later at 22:45 IST) and no synthetic scripts were executing during that interval. The baseline snapshot represents fully processed warehouse data.
+### Timing & Internal Smoke Test Disclosures
+1. **Pre-Registration Commit vs Deploy Timing:** Render deployment went live at 22:45 IST; `PREREGISTRATION.md` was committed at 23:48 IST. Approximately 4 of the 9 Phase 2 exposures were internal deployment smoke tests (testing cookie issuance, bot filtering, and conversion deduplication on the live Render environment). The remaining 5 visits were initial external visitors arriving prior to the Phase 5 reallocation.
+2. **Team Visit Guardrail:** Internal contributors and local testers run with `DEMO_MODE=true` in `.env`, ensuring local testing does not send events to the live experiment.
+3. **Verification of Zero Contamination Window:** No events arrived between 21:20 IST (Snapshot 1) and 21:41 IST (Phase 2 reallocation). The baseline snapshot represents fully settled, warehouse-processed telemetry.
 
 ### Independent Bayesian Computation
 Because Flagsmith's dashboard displays credible intervals for pooled cumulative data, subtracting sample counts cannot directly yield a credible interval. We implemented [`scripts/real-only-report.js`](scripts/real-only-report.js) to compute exact Beta-Binomial conjugate posteriors ($Beta(1 + K, 1 + N - K)$) with 100,000 Monte Carlo draws directly on the isolated real visitor counts.
@@ -108,11 +113,12 @@ Because rollout allocation changed dynamically during development, **a single po
 
 2. Phase 2 Real Traffic Window (Target Split 85/15, N=9):
    • Observed: 9 Control / 0 Variant B
-   • Chi-Square Stat: 1.5882, p-value: 0.2076 (threshold α = 0.01)
-   • Result: PASSED. Statistically consistent with active 85/15 rollout.
+   • Asymptotic Validity: Invalid for chi-square (expected Variant B = 1.35 < 5).
+   • Exact Binomial Evaluation: P(X = 0 | N = 9, p = 0.15) = (0.85)^9 ≈ 23.2%.
+   • Result: Consistent with random draws from an 85/15 split, but sample size is too small for asymptotic hypothesis testing.
 
-3. Phase 5 Balanced Real Traffic (Target Split 50/50):
-   • Evaluated dynamically at Sunday interim checkpoint.
+3. Phase 5 Primary Balanced Real Traffic (Target Split 50/50):
+   • Evaluated dynamically at Sunday interim checkpoint via scripts/real-only-report.js.
 ```
 
 Run both diagnostic checks locally:
@@ -165,7 +171,7 @@ npm run rollout
 ## Limitations and Next Steps
 
 1. **Detectable Effect Size:** At a $+40\%$ relative MDE (Horizon B), the experiment is powered to detect large copy shifts ($N \approx 2,064$). Detecting smaller effects (such as $+20\%$ or $\pm 10\%$) would require approximately 3,840 to 14,700 visitors per arm.
-2. **Dynamic Allocation & Time-Partitioning:** Because allocation was adjusted from 50/50 to 85/15 and then restored to 50/50 during development, pooling data across periods would introduce Simpson's Paradox. We mitigate this through time-based baseline subtraction and partitioned SRM testing.
+2. **Dynamic Allocation & Time-Partitioning:** Because allocation was adjusted from 50/50 to 85/15 during dynamic runtime testing (Phase 2) and subsequently restored to 50/50 for public traffic (Phase 5), pooling data across both periods would compare Control from two distinct periods against Variant B from one, creating conditions for Simpson's paradox. We strictly partition the analysis: Phase 5 is the primary analysis ($N_{\text{cum}} - N_{\text{Snapshot 2}}$), and Phase 2 is reported independently as runtime-reallocation engineering context.
 3. **Interim Checkpoint Constraints:** The data submitted for Sunday's hackathon deadline represents an interim descriptive checkpoint ($N \ge 150-300$). Final decision rules require accumulating the full pre-registered sample size.
 4. **Next Steps:**
    - Continue collecting live production traffic through the weekend checkpoint.
@@ -183,7 +189,8 @@ The 2–3 minute video walkthrough covers:
 3. The Flagsmith Cloud experiment dashboard with the baseline snapshot and real-traffic progression.
 4. The governed rollout script demonstrating why premature graduation is prevented.
 
-Direct Video Link: [https://youtu.be/DataFlow-Flagsmith-Demo](https://youtu.be/DataFlow-Flagsmith-Demo) *(Walkthrough recorded and submitted with project entry)*
+Direct Video Link: [2-Minute Screen Walkthrough (Recording in progress — will be linked prior to Nov 29 deadline)](#demo-video)  
+*(Walkthrough is being recorded during live traffic accumulation and will be linked to an unlisted YouTube/Loom video before the Sunday 8:00 PM IST deadline. The 4 agenda items above will be demonstrated live.)*
 
 ---
 

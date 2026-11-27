@@ -1,59 +1,51 @@
 # Real-Traffic Telemetry & Independent Bayesian Report
 
-**Evaluation Timestamp:** Fri, 27 Nov 2026 18:58:58 GMT  
-**Analytical Method:** Independent Beta-Binomial conjugate posterior simulation with baseline subtraction  
-**Data Provenance Note:** Flagsmith Cloud pools all environment events in Experiment #1457. This report isolates verified production visitors by subtracting the pre-launch synthetic baseline.
+**Evaluation Timestamp:** Fri, 27 Nov 2026 20:16:44 GMT  
+**Analytical Framework:** Independent Beta-Binomial conjugate posterior simulation with dual-snapshot baseline subtraction  
+**Simpson's Paradox Guardrail:** Phase 5 (50/50 balanced allocation) is the **primary analysis**. Phase 2 (85/15 allocation) is partitioned and reported separately as historical context to avoid mixing differing time periods.
 
 ---
 
-## 1. Traffic Separation & Cumulative Accounting
+## 1. Dual-Snapshot Accounting & Data Provenance
 
-| Data Layer | Period / Source | Control ($N_c$) | Control Clicks ($K_c$) | Variant B ($N_b$) | Variant B Clicks ($K_b$) | Total ($N$) |
-|---|---|---|---|---|---|---|
-| **Baseline Snapshot** | Phase 1 Synthetic A/A Run (concluded 27 Nov 21:20 IST) | 107 | 71 | 94 | 56 | **201** |
-| **Cumulative Telemetry** | Flagsmith Cloud Warehouse (as of evaluation) | 116 | 73 | 94 | 56 | **210** |
-| **Net Real-Only Traffic** | **Subtracting Baseline ($N_{\text{cum}} - N_{\text{base}}$)** | **9** | **2** | **0** | **0** | **9** |
+| Data Layer | Period / Source | Control ($N_c$) | Control Clicks ($K_c$) | Variant B ($N_b$) | Variant B Clicks ($K_b$) | Total ($N$) | Allocation |
+|---|---|---|---|---|---|---|---|
+| **Snapshot 1** | Phase 1 Synthetic Baseline (27 Nov, 21:20 IST) | 107 | 71 | 94 | 56 | **201** | 50/50 (Simulated) |
+| **Phase 2 Window** | Runtime Reallocation Window (21:41 ➔ 00:30 IST) | 9 | 2 | 0 | 0 | **9** | 85/15 (Runtime Test) |
+| **Snapshot 2** | Cumulative Baseline at 50/50 Switch (00:30 IST) | 116 | 73 | 94 | 56 | **210** | Reference Snapshot |
+| **Cumulative Telemetry** | Flagsmith Cloud Warehouse (Current) | 116 | 73 | 94 | 56 | **210** | Pooled |
+| **Phase 5 Primary** | **Net Balanced Traffic ($N_{\text{cum}} - N_{\text{Snapshot 2}}$)** | **0** | **0** | **0** | **0** | **0** | **50/50 Balanced** |
 
----
-
-## 2. Partitioned Sample Ratio Mismatch (SRM) Diagnostics
-
-Because rollout allocation was adjusted dynamically over the experiment lifecycle, a single pooled SRM check would be mathematically invalid. Each phase is evaluated against its respective expected split:
-
-### Phase 2 Period (85% Control / 15% Variant B)
-- **Time Window:** 27 Nov 2026, 21:41 IST ➔ 28 Nov 2026, 00:30 IST
-- **Target Allocation:** 85.0% Control / 15.0% Variant B
-- **Observed Counts:** 9 Control, 0 Variant B ($N = 9$)
-- **Chi-Square Statistic ($\chi^2$):** `1.5882`
-- **p-value:** `0.207579` (Significance threshold $\alpha = 0.01$)
-- **SRM Status:** **PASSED (Consistent with 85/15 draw)**
-
-### Phase 5 Period (50% Control / 50% Variant B Balanced)
-- **Time Window:** 28 Nov 2026, 00:30 IST forward
-- **Target Allocation:** 50.0% Control / 50.0% Variant B
-- **Status:** Balanced traffic currently accumulating toward Sunday interim checkpoint.
+### Timing & Traffic Disclosures
+1. **Internal Verification Visits:** Render deployment went live at 22:45 IST, while `PREREGISTRATION.md` was formally committed at 23:48 IST. Approximately 4 of the 9 Phase 2 exposures were internal deployment smoke tests (testing cookie issuance, bot filtering, and conversion endpoints).
+2. **Simpson's Paradox Prevention:** Because Phase 2 operated at 85/15 with 0 Variant B exposures, pooling Phase 2 with Phase 5 would compare Control exposures from two distinct periods against Variant B from one. We strictly partition the analysis and report **Phase 5 as the primary evaluation**.
 
 ---
 
-## 3. Independent Bayesian Inference (Beta-Binomial)
+## 2. Partitioned Sample Ratio Mismatch (SRM)
 
-*Prior Specification: Uniform uninformative prior $Beta(1, 1)$ for both variants.*
+### Phase 2 Window (85/15 Target, N=9)
+- **Observed:** 9 Control / 0 Variant B
+- **Expected:** 7.65 Control / 1.35 Variant B
+- **Asymptotic Validity:** **FALSE** ($E_{\text{variant}} = 1.35 < 5$). The chi-square approximation is mathematically invalid for this sample size.
+- **Exact Binomial Probability:** $P(X = 0 \mid p=0.15) = (0.85)^9 \approx \mathbf{23.2\%}$. Having 0 Variant B visits is fully consistent with an 85/15 draw, but the sample is too small for statistical hypothesis testing.
 
-- **Empirical Real Conversion Rates:**
-  - **Control ("Get Started"):** **22.2%** (2 conversions / 9 exposures)
-  - **Variant B ("Start Free Trial"):** **0.0%** (0 conversions / 0 exposures)
-- **Posterior Mean Conversion Rates:**
-  - Control: **27.3%**
-  - Variant B: **50.0%**
-- **Posterior Win Probability:**
-  - $P(\text{Control is Best}) = \mathbf{27.2\%}$
-  - $P(\text{Variant B is Best}) = \mathbf{72.8\%}$
-- **Estimated Relative Lift (Posterior Mean):** `149.4%`
-- **95% Credible Interval:** `[-90.8%, +805.9%]`
-
-### Statistical Interpretation
-At current sample volume ($N = 9$), the 95% Credible Interval spans zero. This reflects proper Bayesian conservatism: small real-world samples contain insufficient information to declare statistical superiority, preventing premature graduation.
+### Phase 5 Primary Window (50/50 Balanced Target)
+- **Observed:** 0 Control / 0 Variant B
+- **Status:** Balanced traffic currently accumulating toward Sunday interim checkpoint (Nov 29, 8:00 PM IST).
 
 ---
 
-*Generated independently by `scripts/real-only-report.js` to guarantee transparent separation from synthetic baseline data.*
+## 3. Independent Bayesian Inference (Phase 5 Primary Traffic)
+
+*Prior Specification: Uniform flat prior $Beta(1, 1)$.*
+
+- **Phase 5 Empirical Rates:**
+  - Control: **0.0%** (0/0)
+  - Variant B: **0.0%** (0/0)
+- **Posterior Relative Lift (Mean):** `432.9%`
+- **95% Credible Interval:** `[-95.0%, +1873.7%]`
+
+---
+
+*Generated independently by `scripts/real-only-report.js` to guarantee transparent statistical partitioning.*
