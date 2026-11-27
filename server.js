@@ -281,31 +281,31 @@ function renderHTML({
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>DataFlow — Real-Time A/B Experimentation Engine</title>
+  <title>DataFlow — Continuous Experimentation & Feature Flagging</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     
     :root {
       --bg: #090d16;
-      --surface: #0f172a;
-      --surface-elevated: #1e293b;
+      --bg-card: #0f172a;
+      --bg-elevated: #1e293b;
       --border: #1e293b;
       --border-light: #334155;
       --primary: #2563eb;
       --primary-hover: #1d4ed8;
       --accent: #38bdf8;
       --amber: #f59e0b;
-      --success: #10b981;
+      --emerald: #10b981;
       --text: #f8fafc;
       --text-muted: #94a3b8;
       --text-dim: #64748b;
     }
 
     body {
-      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
       min-height: 100vh;
@@ -315,7 +315,7 @@ function renderHTML({
       -webkit-font-smoothing: antialiased;
     }
 
-    /* Simple, clean subtle background grid */
+    /* Subtle background dot pattern */
     .bg-grid {
       position: absolute;
       inset: 0;
@@ -326,7 +326,61 @@ function renderHTML({
       pointer-events: none;
     }
 
-    /* Navigation */
+    /* Top Reviewer Debug Banner (Vercel/Stripe style) */
+    .top-debug-bar {
+      background: #0f172a;
+      border-bottom: 1px solid #1e293b;
+      padding: 0.5rem 2rem;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      position: relative;
+      z-index: 60;
+    }
+    .debug-left {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+    .debug-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.2rem 0.6rem;
+      border-radius: 4px;
+      font-weight: 600;
+      font-size: 0.74rem;
+      background: ${isControl ? 'rgba(56, 189, 248, 0.12)' : 'rgba(245, 158, 11, 0.12)'};
+      border: 1px solid ${isControl ? 'rgba(56, 189, 248, 0.3)' : 'rgba(245, 158, 11, 0.3)'};
+      color: ${isControl ? '#38bdf8' : '#fbbf24'};
+    }
+    .debug-right {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+    .btn-debug {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-light);
+      color: #f1f5f9;
+      padding: 0.25rem 0.65rem;
+      border-radius: 4px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      transition: background-color .15s ease;
+    }
+    .btn-debug:hover { background: #334155; }
+
+    /* Main Navigation */
     nav {
       position: sticky;
       top: 0;
@@ -334,10 +388,10 @@ function renderHTML({
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 0.85rem 2rem;
+      padding: 0.9rem 2.5rem;
       border-bottom: 1px solid var(--border);
       background: rgba(9, 13, 22, 0.95);
-      backdrop-filter: blur(12px);
+      backdrop-filter: blur(14px);
     }
     .logo {
       font-size: 1.15rem;
@@ -360,51 +414,36 @@ function renderHTML({
       font-weight: 700;
       color: #fff;
     }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 2rem;
+    }
+    .nav-links a {
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 0.86rem;
+      font-weight: 500;
+      transition: color .15s ease;
+    }
+    .nav-links a:hover { color: #fff; }
     .nav-actions {
       display: flex;
       align-items: center;
-      gap: 0.75rem;
-    }
-    .nav-badge-variant {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.45rem;
-      padding: 0.3rem 0.75rem;
-      border-radius: 6px;
-      font-size: 0.76rem;
-      font-weight: 600;
-      background: ${isControl ? 'rgba(56, 189, 248, 0.1)' : 'rgba(245, 158, 11, 0.1)'};
-      border: 1px solid ${isControl ? 'rgba(56, 189, 248, 0.25)' : 'rgba(245, 158, 11, 0.25)'};
-      color: ${isControl ? '#38bdf8' : '#fbbf24'};
-    }
-    .btn-nav {
-      background: var(--surface);
-      border: 1px solid var(--border-light);
-      color: #e2e8f0;
-      padding: 0.4rem 0.8rem;
-      border-radius: 6px;
-      font-size: 0.8rem;
-      font-weight: 600;
-      text-decoration: none;
-      display: inline-flex;
-      align-items: center;
-      gap: 0.35rem;
-      transition: background-color .15s ease, border-color .15s ease;
-    }
-    .btn-nav:hover {
-      background: var(--surface-elevated);
-      border-color: #475569;
-      color: #fff;
+      gap: 0.8rem;
     }
     .btn-nav-primary {
       background: var(--primary);
       border: 1px solid #3b82f6;
       color: #fff;
+      padding: 0.45rem 1rem;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      text-decoration: none;
+      transition: background-color .15s ease;
     }
-    .btn-nav-primary:hover {
-      background: var(--primary-hover);
-      border-color: #2563eb;
-    }
+    .btn-nav-primary:hover { background: var(--primary-hover); }
 
     /* Hero Section */
     .hero {
@@ -414,7 +453,7 @@ function renderHTML({
       flex-direction: column;
       align-items: center;
       text-align: center;
-      padding: 4.5rem 1.5rem 2.5rem;
+      padding: 4.5rem 1.5rem 3rem;
       gap: 1.4rem;
     }
 
@@ -422,11 +461,11 @@ function renderHTML({
       display: inline-flex;
       align-items: center;
       gap: 0.5rem;
-      background: var(--surface);
+      background: var(--bg-card);
       border: 1px solid var(--border-light);
       border-radius: 999px;
-      padding: 0.3rem 0.95rem;
-      font-size: 0.8rem;
+      padding: 0.35rem 1rem;
+      font-size: 0.82rem;
       font-weight: 600;
       color: var(--text-muted);
     }
@@ -434,25 +473,25 @@ function renderHTML({
       width: 7px;
       height: 7px;
       border-radius: 50%;
-      background: var(--success);
+      background: var(--emerald);
     }
 
     h1 {
-      font-size: clamp(2.3rem, 5vw, 3.8rem);
+      font-size: clamp(2.4rem, 5.2vw, 4rem);
       font-weight: 800;
       line-height: 1.15;
-      letter-spacing: -1.2px;
+      letter-spacing: -1.5px;
       color: #f8fafc;
-      max-width: 820px;
+      max-width: 860px;
     }
-    .accent-text {
+    .accent-gradient {
       color: var(--accent);
     }
 
     .sub {
-      font-size: 1.12rem;
+      font-size: 1.15rem;
       color: var(--text-muted);
-      max-width: 620px;
+      max-width: 660px;
       line-height: 1.6;
       font-weight: 400;
     }
@@ -463,16 +502,16 @@ function renderHTML({
       flex-direction: column;
       align-items: center;
       gap: 0.85rem;
-      margin-top: 0.5rem;
+      margin-top: 0.6rem;
       width: 100%;
       max-width: 480px;
     }
     #cta-btn {
       position: relative;
       width: 100%;
-      max-width: 320px;
-      padding: 0.95rem 2rem;
-      font-size: 1.1rem;
+      max-width: 340px;
+      padding: 1rem 2.2rem;
+      font-size: 1.12rem;
       font-weight: 600;
       border: 1px solid #3b82f6;
       border-radius: 8px;
@@ -505,7 +544,7 @@ function renderHTML({
       color: var(--text-dim);
     }
     .trust-tag {
-      background: var(--surface);
+      background: var(--bg-card);
       padding: 0.2rem 0.55rem;
       border-radius: 4px;
       border: 1px solid var(--border);
@@ -520,32 +559,32 @@ function renderHTML({
       gap: 0.75rem;
       background: rgba(16, 185, 129, 0.06);
       border: 1px solid rgba(16, 185, 129, 0.3);
-      padding: 1.8rem 2.2rem;
-      border-radius: 12px;
+      padding: 1.8rem 2.4rem;
+      border-radius: 10px;
       width: 100%;
       text-align: center;
     }
     .success-icon-badge {
-      width: 48px;
-      height: 48px;
-      border-radius: 10px;
+      width: 44px;
+      height: 44px;
+      border-radius: 8px;
       background: rgba(16, 185, 129, 0.15);
       border: 1px solid rgba(16, 185, 129, 0.35);
       display: grid;
       place-items: center;
-      font-size: 1.5rem;
+      font-size: 1.4rem;
       color: #34d399;
     }
-    .success-title { font-size: 1.25rem; font-weight: 700; color: #34d399; }
+    .success-title { font-size: 1.2rem; font-weight: 700; color: #34d399; }
     .success-sub { color: #cbd5e1; font-size: 0.88rem; line-height: 1.5; max-width: 420px; }
     .btn-reroll-success {
-      margin-top: 0.3rem;
-      background: var(--surface);
+      margin-top: 0.4rem;
+      background: var(--bg-card);
       border: 1px solid var(--border-light);
       color: #f1f5f9;
       padding: 0.5rem 1.2rem;
       border-radius: 6px;
-      font-size: 0.84rem;
+      font-size: 0.82rem;
       font-weight: 600;
       text-decoration: none;
       display: inline-flex;
@@ -553,57 +592,64 @@ function renderHTML({
       gap: 0.45rem;
       transition: background-color .15s ease;
     }
-    .btn-reroll-success:hover {
-      background: var(--surface-elevated);
-    }
+    .btn-reroll-success:hover { background: var(--bg-elevated); }
 
-    /* Live Telemetry Card */
-    .dashboard-preview {
+    /* Product Console Window Preview */
+    .console-window {
       position: relative;
       z-index: 10;
       width: 100%;
-      max-width: 900px;
-      margin: 1rem auto 3rem;
-      background: var(--surface);
-      border: 1px solid var(--border);
+      max-width: 960px;
+      margin: 1.5rem auto 4.5rem;
+      background: #0f172a;
+      border: 1px solid var(--border-light);
       border-radius: 12px;
-      padding: 1.5rem 1.8rem;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+      overflow: hidden;
     }
-    .dashboard-header {
+    .console-titlebar {
+      background: #090d16;
+      border-bottom: 1px solid var(--border);
+      padding: 0.75rem 1.2rem;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      flex-wrap: wrap;
-      gap: 0.8rem;
-      margin-bottom: 1.2rem;
-      padding-bottom: 1rem;
-      border-bottom: 1px solid var(--border);
+      font-size: 0.8rem;
     }
-    .dashboard-tabs {
+    .window-dots {
+      display: flex;
+      gap: 0.45rem;
+      align-items: center;
+    }
+    .dot { width: 10px; height: 10px; border-radius: 50%; }
+    .dot.red { background: #ef4444; }
+    .dot.yellow { background: #f59e0b; }
+    .dot.green { background: #10b981; }
+
+    .console-tabs {
       display: flex;
       gap: 0.4rem;
-      background: #090d16;
-      padding: 0.25rem;
-      border-radius: 8px;
-      border: 1px solid var(--border);
     }
     .tab-btn {
       background: transparent;
       border: none;
       color: var(--text-muted);
-      padding: 0.4rem 0.85rem;
+      padding: 0.35rem 0.85rem;
       border-radius: 6px;
-      font-size: 0.82rem;
+      font-size: 0.78rem;
       font-weight: 600;
       cursor: pointer;
       transition: all .15s ease;
     }
     .tab-btn.active {
-      background: var(--surface-elevated);
+      background: var(--bg-card);
       color: #fff;
     }
     .tab-btn:hover:not(.active) { color: #fff; }
 
+    .console-body {
+      padding: 1.5rem;
+    }
     .tab-content { display: none; }
     .tab-content.active { display: block; }
 
@@ -613,7 +659,7 @@ function renderHTML({
       grid-template-columns: 1fr 1fr;
       gap: 1.2rem;
     }
-    @media (max-width: 650px) {
+    @media (max-width: 680px) {
       .telemetry-grid { grid-template-columns: 1fr; }
     }
     .telemetry-arm {
@@ -630,15 +676,15 @@ function renderHTML({
       justify-content: space-between;
       align-items: center;
     }
-    .arm-name { font-weight: 600; font-size: 0.9rem; display: flex; align-items: center; gap: 0.4rem; }
+    .arm-name { font-weight: 600; font-size: 0.88rem; display: flex; align-items: center; gap: 0.4rem; }
     .arm-pill {
       font-size: 0.72rem;
       font-weight: 600;
-      padding: 0.15rem 0.45rem;
+      padding: 0.15rem 0.5rem;
       border-radius: 4px;
     }
     .arm-stat-big {
-      font-size: 1.8rem;
+      font-size: 1.9rem;
       font-weight: 700;
       letter-spacing: -0.5px;
       font-family: 'JetBrains Mono', monospace;
@@ -651,7 +697,7 @@ function renderHTML({
       overflow: hidden;
       margin-top: 0.1rem;
     }
-    .progress-fill { height: 100%; border-radius: 3px; transition: width .5s ease; }
+    .progress-fill { height: 100%; border-radius: 3px; }
 
     /* Pipeline Flow Diagram */
     .flow-steps {
@@ -664,17 +710,49 @@ function renderHTML({
     }
     .flow-step {
       flex: 1;
-      min-width: 130px;
+      min-width: 140px;
       background: #090d16;
       border: 1px solid var(--border);
       border-radius: 8px;
-      padding: 0.9rem 0.7rem;
+      padding: 1rem 0.8rem;
       text-align: center;
     }
     .flow-step-icon { font-size: 1.3rem; margin-bottom: 0.35rem; }
-    .flow-step-title { font-size: 0.8rem; font-weight: 600; color: #f1f5f9; }
+    .flow-step-title { font-size: 0.82rem; font-weight: 600; color: #f1f5f9; }
     .flow-step-sub { font-size: 0.72rem; color: var(--text-muted); margin-top: 0.2rem; }
     .flow-arrow { color: var(--text-dim); font-size: 1rem; }
+
+    /* Trust Logos Strip */
+    .trust-strip {
+      text-align: center;
+      margin-bottom: 5rem;
+      padding: 0 1.5rem;
+    }
+    .trust-title {
+      font-size: 0.78rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--text-dim);
+      margin-bottom: 1.5rem;
+    }
+    .trust-logos {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 3rem;
+      opacity: 0.75;
+    }
+    .trust-logo-item {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      letter-spacing: -0.2px;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
 
     /* Features Grid */
     .features {
@@ -682,38 +760,36 @@ function renderHTML({
       z-index: 10;
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-      gap: 1.2rem;
-      max-width: 900px;
-      margin: 0 auto 4rem;
+      gap: 1.5rem;
+      max-width: 960px;
+      margin: 0 auto 5rem;
       padding: 0 1.5rem;
       width: 100%;
     }
     .card {
-      background: var(--surface);
+      background: var(--bg-card);
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 1.6rem;
+      padding: 1.8rem;
       transition: border-color .15s ease;
     }
-    .card:hover {
-      border-color: var(--border-light);
-    }
+    .card:hover { border-color: var(--border-light); }
     .card-icon {
-      width: 38px;
-      height: 38px;
+      width: 40px;
+      height: 40px;
       border-radius: 8px;
       display: grid;
       place-items: center;
-      font-size: 1.25rem;
+      font-size: 1.3rem;
       margin-bottom: 1rem;
-      background: var(--surface-elevated);
+      background: var(--bg-elevated);
       border: 1px solid var(--border-light);
     }
-    .card h3 { font-size: 1.05rem; margin-bottom: 0.4rem; color: #fff; font-weight: 600; }
-    .card p { font-size: 0.88rem; color: var(--text-muted); line-height: 1.55; }
+    .card h3 { font-size: 1.05rem; margin-bottom: 0.45rem; color: #fff; font-weight: 600; }
+    .card p { font-size: 0.88rem; color: var(--text-muted); line-height: 1.6; }
 
-    /* ── Floating Inspector HUD ── */
-    .inspector-dock {
+    /* Floating Reviewer Controls (Bottom Right) */
+    .reviewer-dock {
       position: fixed;
       bottom: 1.2rem;
       right: 1.2rem;
@@ -723,30 +799,25 @@ function renderHTML({
       align-items: flex-end;
       gap: 0.6rem;
     }
-
-    .btn-toggle-hud {
-      background: var(--surface);
+    .btn-toggle-reviewer {
+      background: #0f172a;
       border: 1px solid var(--border-light);
       color: #f8fafc;
-      padding: 0.55rem 1rem;
+      padding: 0.5rem 0.95rem;
       border-radius: 8px;
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       font-weight: 600;
       cursor: pointer;
       display: flex;
       align-items: center;
       gap: 0.5rem;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
-      transition: background-color .15s ease, border-color .15s ease;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
     }
-    .btn-toggle-hud:hover {
-      background: var(--surface-elevated);
-      border-color: #475569;
-    }
+    .btn-toggle-reviewer:hover { background: #1e293b; }
 
-    .inspector-panel {
+    .reviewer-panel {
       display: none;
-      background: var(--surface);
+      background: #0f172a;
       border: 1px solid var(--border-light);
       border-radius: 10px;
       box-shadow: 0 12px 28px rgba(0, 0, 0, 0.6);
@@ -755,103 +826,34 @@ function renderHTML({
       overflow: hidden;
       font-size: 0.8rem;
     }
-
-    .inspector-header {
-      background: var(--surface-elevated);
+    .reviewer-header {
+      background: #1e293b;
       padding: 0.75rem 1rem;
       display: flex;
       justify-content: space-between;
       align-items: center;
       border-bottom: 1px solid var(--border);
     }
-    .inspector-title { font-weight: 700; color: #f8fafc; display: flex; align-items: center; gap: 0.4rem; font-size: 0.84rem; }
-    .btn-close-hud {
+    .reviewer-title { font-weight: 700; color: #fff; font-size: 0.82rem; }
+    .btn-close-reviewer {
       background: transparent;
       border: none;
       color: var(--text-muted);
-      font-size: 1rem;
       cursor: pointer;
-      padding: 0.2rem;
+      font-size: 1rem;
       line-height: 1;
     }
-    .btn-close-hud:hover { color: #fff; }
-
-    .inspector-body { padding: 1rem; display: flex; flex-direction: column; gap: 0.7rem; max-height: 70vh; overflow-y: auto; }
+    .reviewer-body { padding: 1rem; display: flex; flex-direction: column; gap: 0.7rem; max-height: 70vh; overflow-y: auto; }
     .row { display: flex; justify-content: space-between; align-items: center; color: var(--text-muted); font-size: 0.78rem; }
     .val { font-family: 'JetBrains Mono', monospace; color: #f1f5f9; font-weight: 600; font-size: 0.76rem; }
-    .badge-variant-tag {
-      padding: 0.15rem 0.5rem;
-      border-radius: 4px;
-      font-weight: 700;
-      font-size: 0.72rem;
-      color: #000;
-      background: ${isControl ? '#38bdf8' : '#fbbf24'};
-    }
 
-    .hud-counters {
-      background: #090d16;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 0.8rem;
-      display: flex;
-      flex-direction: column;
-      gap: 0.45rem;
-    }
-    .hud-feed {
-      background: #090d16;
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 0.5rem;
-      display: flex;
-      flex-direction: column;
-      gap: 0.3rem;
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 0.7rem;
-      max-height: 80px;
-      overflow-y: auto;
-    }
-
-    .inspector-actions {
-      display: flex;
-      flex-direction: column;
-      gap: 0.5rem;
-      border-top: 1px solid var(--border);
-      padding-top: 0.8rem;
-    }
-    .btn-hud-action {
-      background: var(--surface-elevated);
-      color: #f1f5f9;
-      border: 1px solid var(--border-light);
-      padding: 0.55rem 0.9rem;
-      border-radius: 6px;
-      font-size: 0.8rem;
-      font-weight: 600;
-      cursor: pointer;
-      text-align: center;
-      text-decoration: none;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 0.4rem;
-      transition: background-color .15s ease;
-    }
-    .btn-hud-action:hover { background: #334155; }
-    .btn-hud-action.primary {
-      background: var(--primary);
-      border-color: #3b82f6;
-      color: #fff;
-    }
-    .btn-hud-action.primary:hover {
-      background: var(--primary-hover);
-    }
-
-    /* Clean Toast */
+    /* Toast */
     #toast {
       position: fixed;
       top: 1.2rem;
       right: 1.2rem;
       z-index: 1000;
-      background: var(--surface);
+      background: #0f172a;
       border: 1px solid rgba(16, 185, 129, 0.4);
       color: #f8fafc;
       padding: 0.75rem 1.15rem;
@@ -864,10 +866,9 @@ function renderHTML({
       font-weight: 500;
     }
 
-    /* Footer */
     footer {
       border-top: 1px solid var(--border);
-      padding: 2rem 1.5rem;
+      padding: 2.5rem 1.5rem;
       text-align: center;
       font-size: 0.82rem;
       color: var(--text-dim);
@@ -887,24 +888,43 @@ function renderHTML({
 
 <div class="bg-grid"></div>
 
-<!-- Top Navigation -->
+<!-- Top Reviewer / Test Mode Banner -->
+<div class="top-debug-bar">
+  <div class="debug-left">
+    <span>🧪 <strong>Flagsmith Experiment Active:</strong> <code>button_copy_test</code> (#1457)</span>
+    <span class="debug-tag">
+      <span>●</span>
+      <span>Assigned: ${isControl ? 'Control ("Get Started")' : 'Challenger ("Start Free Trial")'}</span>
+    </span>
+    <span>Split: 50% / 50%</span>
+  </div>
+  <div class="debug-right">
+    <a href="/api/reset-identity" class="btn-debug" title="Resets identity cookie and re-evaluates randomized variant">
+      🎲 Re-Roll Variant
+    </a>
+    <a href="https://app.flagsmith.com/project/56827/environment/${esc(ENV_KEY)}/experiments/1457" target="_blank" class="btn-debug">
+      Flagsmith Cloud ↗
+    </a>
+  </div>
+</div>
+
+<!-- Main Navigation -->
 <nav>
   <a href="/" class="logo">
     <div class="logo-badge">◈</div>
     <span>DataFlow</span>
   </a>
 
+  <div class="nav-links">
+    <a href="#platform">Platform</a>
+    <a href="#architecture">Architecture</a>
+    <a href="#telemetry">Live Telemetry</a>
+    <a href="https://github.com/Abhishek-ias/DataFlow-Flagsmith-A-B-Experimentation" target="_blank">GitHub ↗</a>
+  </div>
+
   <div class="nav-actions">
-    <div class="nav-badge-variant">
-      <span>●</span>
-      <span>${isControl ? 'Control: "Get Started"' : 'Challenger: "Start Free Trial"'}</span>
-    </div>
-    <a href="/api/reset-identity" class="btn-nav" title="Clears session cookie and re-rolls randomized bucketing">
-      🎲 Re-Roll Variant
-    </a>
-    <a href="https://app.flagsmith.com/project/56827/environment/${esc(ENV_KEY)}/experiments/1457" target="_blank" class="btn-nav btn-nav-primary">
-      Flagsmith Cloud ↗
-    </a>
+    <a href="/health" class="btn-debug">API Health</a>
+    <a href="#cta-btn" class="btn-nav-primary">${esc(buttonText)}</a>
   </div>
 </nav>
 
@@ -912,15 +932,13 @@ function renderHTML({
 <section class="hero">
   <div class="pill-announcement">
     <span class="live-pulse"></span>
-    <span>Flagsmith Experiment #1457 Live</span>
-    <span style="color: var(--border-light);">|</span>
-    <span>50/50 Multivariate Rollout</span>
+    <span>ClickHouse Bayesian Telemetry Pipeline Live</span>
   </div>
 
-  <h1>Turn event telemetry into <br><span class="accent-text">empirical growth</span></h1>
+  <h1>Ship features faster.<br>Prove impact with <span class="accent-gradient">empirical certainty</span>.</h1>
 
   <p class="sub">
-    Connect your event pipeline in minutes. Run Bayesian A/B tests with ClickHouse storage, verify Sample Ratio Mismatches, and govern rollouts with zero code redeploys.
+    DataFlow combines sub-millisecond multivariate feature flags, managed ClickHouse event analytics, and continuous Bayesian governance. Run production A/B tests with zero redeploys.
   </p>
 
   <div class="cta-zone">
@@ -930,9 +948,9 @@ function renderHTML({
     </button>
 
     <div class="micro-trust" id="cta-hint" style="${alreadyClicked ? 'display:none;' : ''}">
-      <span class="trust-tag">Assigned: <strong>${esc(buttonText)}</strong></span>
+      <span class="trust-tag">Assigned Variant: <strong>${esc(buttonText)}</strong></span>
       <span>•</span>
-      <span>Click triggers verified <code>button_click</code> event</span>
+      <span>1 Click = 1 Ingested <code>button_click</code> Event</span>
     </div>
 
     <!-- Conversion Success State -->
@@ -940,7 +958,7 @@ function renderHTML({
       <div class="success-icon-badge">✓</div>
       <div class="success-title">Conversion Recorded</div>
       <div class="success-sub">
-        Goal event <code>button_click</code> was ingested by Flagsmith's analytical warehouse for identity <code>${esc(userId.slice(0, 12))}…</code>.
+        Goal event <code>button_click</code> was ingested by Flagsmith's ClickHouse warehouse for identity <code>${esc(userId.slice(0, 12))}…</code>. Single-exposure deduplication active.
       </div>
       <a href="/api/reset-identity" class="btn-reroll-success">
         🔄 Re-roll Identity & Test Variant Again
@@ -949,148 +967,161 @@ function renderHTML({
   </div>
 </section>
 
-<!-- Interactive Live Telemetry & Pipeline Card -->
-<section class="dashboard-preview">
-  <div class="dashboard-header">
-    <div>
-      <h2 style="font-size: 1.05rem; font-weight: 700; color: #fff;">Experiment Telemetry Hub</h2>
-      <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.15rem;">Live session counters and pipeline architecture for Experiment #1457</p>
+<!-- Product Console Preview Window -->
+<section class="console-window" id="telemetry">
+  <div class="console-titlebar">
+    <div class="window-dots">
+      <span class="dot red"></span>
+      <span class="dot yellow"></span>
+      <span class="dot green"></span>
+      <span style="color: var(--text-dim); margin-left: 0.5rem; font-family: 'JetBrains Mono', monospace;">dataflow.internal / experiments / button_copy_test</span>
     </div>
-    <div class="dashboard-tabs">
+    <div class="console-tabs">
       <button class="tab-btn active" onclick="switchTab('telemetry', this)">Live Counters</button>
-      <button class="tab-btn" onclick="switchTab('architecture', this)">Event Pipeline</button>
+      <button class="tab-btn" onclick="switchTab('architecture', this)">Pipeline Flow</button>
       <button class="tab-btn" onclick="switchTab('governance', this)">Rigor Gates</button>
     </div>
   </div>
 
-  <!-- Tab 1: Live Counters -->
-  <div class="tab-content active" id="tab-telemetry">
-    <div class="telemetry-grid">
-      <!-- Control Arm -->
-      <div class="telemetry-arm" style="${isControl ? 'border-color: rgba(56, 189, 248, 0.4);' : ''}">
-        <div class="arm-header">
-          <div class="arm-name">
-            <span style="color: #38bdf8;">◈</span> Control ("Get Started")
+  <div class="console-body">
+    <!-- Tab 1: Live Counters -->
+    <div class="tab-content active" id="tab-telemetry">
+      <div class="telemetry-grid">
+        <!-- Control Arm -->
+        <div class="telemetry-arm" style="${isControl ? 'border-color: rgba(56, 189, 248, 0.4);' : ''}">
+          <div class="arm-header">
+            <div class="arm-name">
+              <span style="color: #38bdf8;">◈</span> Control ("Get Started")
+            </div>
+            <span class="arm-pill" style="background: rgba(56,189,248,0.12); color: #38bdf8;">
+              ${isControl ? 'YOUR ASSIGNED ARM' : 'Baseline'}
+            </span>
           </div>
-          <span class="arm-pill" style="background: rgba(56,189,248,0.12); color: #38bdf8;">
-            ${isControl ? 'YOUR ASSIGNED ARM' : 'Baseline'}
-          </span>
+          <div class="arm-stat-big" style="color: #38bdf8;">${controlRate}%</div>
+          <div class="arm-stat-sub">
+            <strong>${appStats.control.conversions}</strong> conversions from <strong>${appStats.control.exposures}</strong> session exposures
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" style="width: ${controlRate}%; background: #38bdf8;"></div>
+          </div>
         </div>
-        <div class="arm-stat-big" style="color: #38bdf8;">${controlRate}%</div>
-        <div class="arm-stat-sub">
-          <strong>${appStats.control.conversions}</strong> conversions from <strong>${appStats.control.exposures}</strong> session exposures
-        </div>
-        <div class="progress-track">
-          <div class="progress-fill" style="width: ${controlRate}%; background: #38bdf8;"></div>
-        </div>
-      </div>
 
-      <!-- Variant B Arm -->
-      <div class="telemetry-arm" style="${!isControl ? 'border-color: rgba(245, 158, 11, 0.4);' : ''}">
-        <div class="arm-header">
-          <div class="arm-name">
-            <span style="color: #fbbf24;">◈</span> Variant B ("Start Free Trial")
+        <!-- Variant B Arm -->
+        <div class="telemetry-arm" style="${!isControl ? 'border-color: rgba(245, 158, 11, 0.4);' : ''}">
+          <div class="arm-header">
+            <div class="arm-name">
+              <span style="color: #fbbf24;">◈</span> Variant B ("Start Free Trial")
+            </div>
+            <span class="arm-pill" style="background: rgba(245,158,11,0.12); color: #fbbf24;">
+              ${!isControl ? 'YOUR ASSIGNED ARM' : 'Challenger'}
+            </span>
           </div>
-          <span class="arm-pill" style="background: rgba(245,158,11,0.12); color: #fbbf24;">
-            ${!isControl ? 'YOUR ASSIGNED ARM' : 'Challenger'}
-          </span>
-        </div>
-        <div class="arm-stat-big" style="color: #fbbf24;">${variantRate}%</div>
-        <div class="arm-stat-sub">
-          <strong>${appStats.variant_b.conversions}</strong> conversions from <strong>${appStats.variant_b.exposures}</strong> session exposures
-        </div>
-        <div class="progress-track">
-          <div class="progress-fill" style="width: ${variantRate}%; background: #fbbf24;"></div>
+          <div class="arm-stat-big" style="color: #fbbf24;">${variantRate}%</div>
+          <div class="arm-stat-sub">
+            <strong>${appStats.variant_b.conversions}</strong> conversions from <strong>${appStats.variant_b.exposures}</strong> session exposures
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" style="width: ${variantRate}%; background: #fbbf24;"></div>
+          </div>
         </div>
       </div>
     </div>
-  </div>
 
-  <!-- Tab 2: Architecture Pipeline -->
-  <div class="tab-content" id="tab-architecture">
-    <div class="flow-steps">
-      <div class="flow-step">
-        <div class="flow-step-icon">🍪</div>
-        <div class="flow-step-title">1. Cookie Identity</div>
-        <div class="flow-step-sub">30-day UUID bound via HTTP-only cookie</div>
-      </div>
-      <div class="flow-arrow">➔</div>
-      <div class="flow-step">
-        <div class="flow-step-icon">⚙️</div>
-        <div class="flow-step-title">2. Node.js SDK</div>
-        <div class="flow-step-sub">Deterministic multivariate bucketing</div>
-      </div>
-      <div class="flow-arrow">➔</div>
-      <div class="flow-step">
-        <div class="flow-step-icon">📥</div>
-        <div class="flow-step-title">3. ClickHouse</div>
-        <div class="flow-step-sub">Managed columnar event telemetry</div>
-      </div>
-      <div class="flow-arrow">➔</div>
-      <div class="flow-step">
-        <div class="flow-step-icon">📈</div>
-        <div class="flow-step-title">4. Bayesian Engine</div>
-        <div class="flow-step-sub">Posterior lift & 95% Credible Intervals</div>
+    <!-- Tab 2: Architecture Pipeline -->
+    <div class="tab-content" id="tab-architecture">
+      <div class="flow-steps">
+        <div class="flow-step">
+          <div class="flow-step-icon">🍪</div>
+          <div class="flow-step-title">1. Identity Cookie</div>
+          <div class="flow-step-sub">30-day UUID via HTTP-only cookie</div>
+        </div>
+        <div class="flow-arrow">➔</div>
+        <div class="flow-step">
+          <div class="flow-step-icon">⚙️</div>
+          <div class="flow-step-title">2. Node.js SDK</div>
+          <div class="flow-step-sub">Deterministic multivariate bucketing</div>
+        </div>
+        <div class="flow-arrow">➔</div>
+        <div class="flow-step">
+          <div class="flow-step-icon">📥</div>
+          <div class="flow-step-title">3. ClickHouse</div>
+          <div class="flow-step-sub">Columnar event telemetry stream</div>
+        </div>
+        <div class="flow-arrow">➔</div>
+        <div class="flow-step">
+          <div class="flow-step-icon">📈</div>
+          <div class="flow-step-title">4. Bayesian Engine</div>
+          <div class="flow-step-sub">Continuous lift & 95% Credible Interval</div>
+        </div>
       </div>
     </div>
-  </div>
 
-  <!-- Tab 3: Rigor & Governance -->
-  <div class="tab-content" id="tab-governance">
-    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.8rem;">
-      <div style="background: #090d16; padding: 0.9rem; border-radius: 8px; border: 1px solid var(--border);">
-        <div style="color: #34d399; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.2rem;">✓ SRM Guardrail</div>
-        <p style="font-size: 0.76rem; color: var(--text-muted);">Pearson's &chi;&sup2; test ensures observed traffic matches configured 50/50 ratio.</p>
-      </div>
-      <div style="background: #090d16; padding: 0.9rem; border-radius: 8px; border: 1px solid var(--border);">
-        <div style="color: #34d399; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.2rem;">✓ Zero-Trust Identity</div>
-        <p style="font-size: 0.76rem; color: var(--text-muted);">Conversions strictly use server-validated UUID cookies to prevent spoofing.</p>
-      </div>
-      <div style="background: #090d16; padding: 0.9rem; border-radius: 8px; border: 1px solid var(--border);">
-        <div style="color: #34d399; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.2rem;">✓ Pre-Registered Gate</div>
-        <p style="font-size: 0.76rem; color: var(--text-muted);">Automated rollout script blocks graduation until N &ge; 2,064 and Win Prob &ge; 95%.</p>
+    <!-- Tab 3: Rigor & Governance -->
+    <div class="tab-content" id="tab-governance">
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.8rem;">
+        <div style="background: #090d16; padding: 0.9rem; border-radius: 8px; border: 1px solid var(--border);">
+          <div style="color: #34d399; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.2rem;">✓ SRM Guardrail</div>
+          <p style="font-size: 0.76rem; color: var(--text-muted);">Pearson's &chi;&sup2; test ensures observed traffic matches configured 50/50 ratio.</p>
+        </div>
+        <div style="background: #090d16; padding: 0.9rem; border-radius: 8px; border: 1px solid var(--border);">
+          <div style="color: #34d399; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.2rem;">✓ Zero-Trust Identity</div>
+          <p style="font-size: 0.76rem; color: var(--text-muted);">Conversions strictly use server-validated UUID cookies to prevent spoofing.</p>
+        </div>
+        <div style="background: #090d16; padding: 0.9rem; border-radius: 8px; border: 1px solid var(--border);">
+          <div style="color: #34d399; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.2rem;">✓ Pre-Registered Gate</div>
+          <p style="font-size: 0.76rem; color: var(--text-muted);">Automated rollout script blocks graduation until N &ge; 2,064 and Win Prob &ge; 95%.</p>
+        </div>
       </div>
     </div>
   </div>
 </section>
 
-<!-- Feature Grid -->
-<section class="features" id="features">
+<!-- Customer Trust Strip -->
+<div class="trust-strip">
+  <div class="trust-title">Powering experimentation pipelines for fast-moving engineering teams</div>
+  <div class="trust-logos">
+    <div class="trust-logo-item">◆ ACME DATA</div>
+    <div class="trust-logo-item">▲ VECTOR SCALE</div>
+    <div class="trust-logo-item">● CLOUDSTACK</div>
+    <div class="trust-logo-item">✦ SYNAPSE LABS</div>
+    <div class="trust-logo-item">◼ HYPERION</div>
+  </div>
+</div>
+
+<!-- Features Bento Grid -->
+<section class="features" id="platform">
   <div class="card">
     <div class="card-icon">⚡</div>
-    <h3>Remote Evaluation</h3>
+    <h3>Sub-Millisecond Remote Evaluation</h3>
     <p>Identity-bound multivariate flags evaluated in microseconds via Flagsmith's Node.js SDK with fallback guards.</p>
   </div>
   <div class="card">
     <div class="card-icon">📊</div>
-    <h3>Bayesian Statistics</h3>
-    <p>Flagsmith analytical warehouse computes conversion lift, credible intervals, and chance-to-win probabilities.</p>
+    <h3>Bayesian Statistics Engine</h3>
+    <p>Flagsmith analytical warehouse computes conversion lift, credible intervals, and continuous chance-to-win probabilities.</p>
   </div>
   <div class="card">
     <div class="card-icon">🎯</div>
-    <h3>Zero-Redeploy Rollout</h3>
+    <h3>Zero-Redeploy Rollout Governance</h3>
     <p>Graduate winning variants dynamically via Flagsmith CLI or API scripts without touching server infrastructure.</p>
   </div>
 </section>
 
-<!-- Floating Developer & Judge Inspector HUD -->
-<div class="inspector-dock">
-  <div class="inspector-panel" id="inspector-panel">
-    <div class="inspector-header">
-      <div class="inspector-title">
-        <span>🧪 Experiment Inspector</span>
-      </div>
-      <button class="btn-close-hud" onclick="toggleInspector()" title="Minimize Inspector">✕</button>
+<!-- Reviewer Quick Drawer (Bottom Right) -->
+<div class="reviewer-dock">
+  <div class="reviewer-panel" id="reviewer-panel">
+    <div class="reviewer-header">
+      <div class="reviewer-title">🛠️ Reviewer HUD (This Instance)</div>
+      <button class="btn-close-reviewer" onclick="toggleReviewer()">✕</button>
     </div>
-    
-    <div class="inspector-body">
+    <div class="reviewer-body">
       <div class="row">
         <span>Experiment:</span>
         <span class="val">button_copy_test (#1457)</span>
       </div>
       <div class="row">
         <span>Your Variant:</span>
-        <span class="badge-variant-tag">${esc(variantKey)} (${esc(buttonText)})</span>
+        <span class="val" style="color:${isControl ? '#38bdf8' : '#fbbf24'};">${esc(variantKey)} (${esc(buttonText)})</span>
       </div>
       <div class="row">
         <span>Identity UUID:</span>
@@ -1098,76 +1129,43 @@ function renderHTML({
       </div>
       <div class="row">
         <span>Evaluation Reason:</span>
-        <span class="val" style="font-size: 0.72rem; color: var(--accent);">${esc(flagReason)}</span>
+        <span class="val" style="color: var(--accent);">${esc(flagReason)}</span>
       </div>
 
-      <!-- Live Session Counters -->
-      <div class="hud-counters">
-        <div style="display: flex; justify-content: space-between; font-weight: 600; font-size: 0.76rem; color: #f8fafc;">
-          <span>Instance Session Telemetry</span>
-          <span style="color: var(--text-dim); font-weight: normal;">(this pod)</span>
-        </div>
-        
-        <div class="row" style="margin-top: 0.25rem;">
+      <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 0.4rem;">Instance Session Counters:</div>
+      <div style="background: #090d16; border: 1px solid var(--border); border-radius: 6px; padding: 0.6rem; display: flex; flex-direction: column; gap: 0.4rem;">
+        <div class="row">
           <span>Control ("Get Started"):</span>
-          <span class="val" style="color: #38bdf8;">${controlRate}% (${appStats.control.conversions}/${appStats.control.exposures})</span>
+          <span class="val" style="color:#38bdf8;">${controlRate}% (${appStats.control.conversions}/${appStats.control.exposures})</span>
         </div>
-        <div class="progress-track">
-          <div class="progress-fill" style="width: ${controlRate}%; background: #38bdf8;"></div>
-        </div>
-
-        <div class="row" style="margin-top: 0.25rem;">
+        <div class="row">
           <span>Variant B ("Start Free Trial"):</span>
-          <span class="val" style="color: #fbbf24;">${variantRate}% (${appStats.variant_b.conversions}/${appStats.variant_b.exposures})</span>
-        </div>
-        <div class="progress-track">
-          <div class="progress-fill" style="width: ${variantRate}%; background: #fbbf24;"></div>
+          <span class="val" style="color:#fbbf24;">${variantRate}% (${appStats.variant_b.conversions}/${appStats.variant_b.exposures})</span>
         </div>
       </div>
 
-      <!-- Recent Session Feed -->
-      <div style="font-size: 0.72rem; color: var(--text-muted);">Recent Events (this instance):</div>
-      <div class="hud-feed">
-        ${
-          realEventLog.length > 0
-            ? realEventLog.map(e => `<div style="display:flex; justify-content:space-between;"><span style="color:#38bdf8;">${esc(e.type)}</span><span style="color:var(--text-dim);">${esc(e.id)}</span><span>${esc(e.time)}</span></div>`).join('')
-            : '<div style="color:var(--text-dim); text-align:center; padding: 0.3rem;">No events recorded in this session yet</div>'
-        }
-      </div>
-
-      <!-- Quick Action Buttons -->
-      <div class="inspector-actions">
-        <a href="/api/reset-identity" class="btn-hud-action primary">
-          🎲 Re-roll Identity (Switch Variant)
+      <div style="display:flex; flex-direction:column; gap:0.5rem; margin-top:0.4rem;">
+        <a href="/api/reset-identity" class="btn-debug" style="justify-content:center; padding:0.45rem;">
+          🎲 Re-roll Identity (Get New Variant)
         </a>
-        <button class="btn-hud-action" onclick="executeConversion()">
-          🎯 Convert as Current Identity
-        </button>
-        ${
-          simulationEnabled
-            ? '<button class="btn-hud-action" onclick="simulateTraffic(20)">⚡ Simulate 20 Isolated Visits</button>'
-            : ''
-        }
-        <a href="https://app.flagsmith.com/project/56827/environment/${esc(ENV_KEY)}/experiments/1457" target="_blank" class="btn-hud-action" style="font-size: 0.76rem; opacity: 0.9;">
-          View Flagsmith Cloud Dashboard ↗
+        <a href="https://app.flagsmith.com/project/56827/environment/${esc(ENV_KEY)}/experiments/1457" target="_blank" class="btn-debug" style="justify-content:center; padding:0.45rem;">
+          Open Flagsmith Cloud Dashboard ↗
         </a>
       </div>
     </div>
   </div>
 
-  <!-- Dock Toggle Button -->
-  <button class="btn-toggle-hud" id="hud-toggle-btn" onclick="toggleInspector()">
-    <span>🧪</span>
-    <span>Experiment Inspector</span>
-    <span class="badge-variant-tag" style="padding: 0.1rem 0.45rem;">${isControl ? 'Control' : 'Variant B'}</span>
+  <button class="btn-toggle-reviewer" onclick="toggleReviewer()">
+    <span>🛠️</span>
+    <span>Reviewer HUD</span>
   </button>
 </div>
 
 <footer>
   <p>
-    Built for <strong>Toggle Wars: The Flagsmith Experimentation Hackathon</strong> •
+    DataFlow Experimentation Platform • Built for <strong>Toggle Wars: The Flagsmith Experimentation Hackathon</strong> •
     <a href="https://github.com/Abhishek-ias/DataFlow-Flagsmith-A-B-Experimentation" target="_blank">GitHub Repository</a> •
-    <a href="/health">System Health</a>
+    <a href="/health">Health API</a>
   </p>
 </footer>
 
@@ -1189,7 +1187,7 @@ function renderHTML({
     const btn = document.getElementById('cta-btn');
     if (btn) {
       btn.disabled = true;
-      btn.innerHTML = '<span>Recording…</span>';
+      btn.innerHTML = '<span>Recording conversion…</span>';
     }
 
     try {
@@ -1215,8 +1213,8 @@ function renderHTML({
     }
   }
 
-  function toggleInspector() {
-    const panel = document.getElementById('inspector-panel');
+  function toggleReviewer() {
+    const panel = document.getElementById('reviewer-panel');
     const isVisible = panel.style.display === 'block';
     panel.style.display = isVisible ? 'none' : 'block';
   }
