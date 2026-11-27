@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>DataFlow — Real-Time A/B Experimentation Engine (Standalone Preview)</title>
+  <title>DataFlow — Real-Time A/B Experimentation Engine (Interactive Preview)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -12,11 +12,12 @@
     
     :root {
       --bg: #07090e;
-      --card-bg: rgba(18, 24, 38, 0.65);
-      --border: rgba(255, 255, 255, 0.08);
-      --border-hover: rgba(168, 85, 247, 0.35);
+      --card-bg: rgba(15, 23, 42, 0.7);
+      --border: rgba(255, 255, 255, 0.09);
+      --border-hover: rgba(139, 92, 246, 0.4);
       --primary: #8b5cf6;
       --accent: #38bdf8;
+      --success: #10b981;
       --text: #f8fafc;
       --text-muted: #94a3b8;
     }
@@ -34,13 +35,13 @@
 
     .mesh-glow {
       position: absolute;
-      top: -200px;
+      top: -220px;
       left: 50%;
       transform: translateX(-50%);
-      width: 1000px;
-      height: 550px;
-      background: radial-gradient(circle, rgba(139, 92, 246, 0.28) 0%, rgba(56, 189, 248, 0.15) 35%, transparent 70%);
-      filter: blur(100px);
+      width: 1100px;
+      height: 600px;
+      background: radial-gradient(circle, rgba(139, 92, 246, 0.25) 0%, rgba(56, 189, 248, 0.14) 35%, transparent 70%);
+      filter: blur(110px);
       z-index: 0;
       pointer-events: none;
     }
@@ -48,9 +49,9 @@
     .bg-grid {
       position: absolute;
       inset: 0;
-      background-image: radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px);
-      background-size: 28px 28px;
-      mask-image: linear-gradient(to bottom, black 30%, transparent 90%);
+      background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+      background-size: 32px 32px;
+      mask-image: linear-gradient(to bottom, black 25%, transparent 90%);
       z-index: 0;
       pointer-events: none;
     }
@@ -62,33 +63,50 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 1.1rem 3.5rem;
+      padding: 1rem 2.5rem;
       border-bottom: 1px solid var(--border);
-      background: rgba(7, 9, 14, 0.75);
-      backdrop-filter: blur(16px);
+      background: rgba(7, 9, 14, 0.82);
+      backdrop-filter: blur(18px);
     }
     .logo {
-      font-size: 1.35rem;
+      font-size: 1.3rem;
       font-weight: 800;
+      letter-spacing: -0.5px;
       display: flex;
       align-items: center;
-      gap: 0.6rem;
+      gap: 0.65rem;
       color: #fff;
+      text-decoration: none;
     }
     .logo-badge {
-      background: linear-gradient(135deg, #a855f7, #38bdf8);
-      width: 28px;
-      height: 28px;
-      border-radius: 8px;
+      background: linear-gradient(135deg, #8b5cf6, #38bdf8);
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
       display: grid;
       place-items: center;
-      font-size: 0.9rem;
+      font-size: 0.95rem;
       font-weight: 800;
       color: #fff;
-      box-shadow: 0 0 16px rgba(168, 85, 247, 0.4);
+      box-shadow: 0 0 18px rgba(139, 92, 246, 0.45);
     }
-    .nav-links { display: flex; gap: 2rem; align-items: center; }
-    .nav-links a { color: var(--text-muted); text-decoration: none; font-size: 0.9rem; font-weight: 600; }
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+    }
+    .nav-badge-variant {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.35rem 0.85rem;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: #38bdf8;
+    }
 
     .hero {
       position: relative;
@@ -97,36 +115,37 @@
       flex-direction: column;
       align-items: center;
       text-align: center;
-      padding: 5rem 1.5rem 3rem;
-      gap: 1.7rem;
+      padding: 4.5rem 1.5rem 2rem;
+      gap: 1.6rem;
     }
 
     .pill-announcement {
       display: inline-flex;
       align-items: center;
-      gap: 0.6rem;
+      gap: 0.65rem;
       background: rgba(139, 92, 246, 0.1);
-      border: 1px solid rgba(139, 92, 246, 0.3);
+      border: 1px solid rgba(139, 92, 246, 0.32);
       border-radius: 999px;
-      padding: 0.35rem 1rem;
+      padding: 0.4rem 1.15rem;
       font-size: 0.82rem;
       font-weight: 600;
       color: #c084fc;
+      box-shadow: 0 0 25px rgba(139, 92, 246, 0.16);
     }
     .live-pulse {
-      width: 7px;
-      height: 7px;
+      width: 8px;
+      height: 8px;
       border-radius: 50%;
-      background: #22c55e;
-      box-shadow: 0 0 10px #22c55e;
+      background: #10b981;
+      box-shadow: 0 0 12px #10b981;
     }
 
     h1 {
-      font-size: clamp(2.8rem, 6vw, 4.5rem);
+      font-size: clamp(2.5rem, 5.5vw, 4.2rem);
       font-weight: 800;
-      line-height: 1.1;
-      letter-spacing: -2px;
-      max-width: 860px;
+      line-height: 1.15;
+      letter-spacing: -1.8px;
+      max-width: 880px;
     }
     .grad-text {
       background: linear-gradient(135deg, #c084fc 0%, #38bdf8 50%, #34d399 100%);
@@ -135,49 +154,27 @@
     }
 
     .sub {
-      font-size: 1.25rem;
+      font-size: 1.18rem;
       color: var(--text-muted);
-      max-width: 620px;
-      line-height: 1.6;
-    }
-
-    /* Interactive Variant Switcher for Standalone Preview */
-    .variant-switcher {
-      display: flex;
-      gap: 0.6rem;
-      align-items: center;
-      background: rgba(255,255,255,0.04);
-      border: 1px solid var(--border);
-      padding: 0.35rem 0.6rem;
-      border-radius: 999px;
-      font-size: 0.78rem;
-    }
-    .btn-switch {
-      background: transparent;
-      border: 1px solid transparent;
-      color: var(--text-muted);
-      padding: 0.25rem 0.75rem;
-      border-radius: 999px;
-      cursor: pointer;
-      font-weight: 600;
-      transition: all .2s;
-    }
-    .btn-switch.active {
-      background: #8b5cf6;
-      color: #fff;
-      border-color: #8b5cf6;
+      max-width: 660px;
+      line-height: 1.65;
+      font-weight: 400;
     }
 
     .cta-zone {
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 0.85rem;
-      margin-top: 0.5rem;
+      gap: 0.9rem;
+      margin-top: 0.6rem;
+      width: 100%;
+      max-width: 520px;
     }
     #cta-btn {
       position: relative;
-      padding: 1.25rem 3.5rem;
+      width: 100%;
+      max-width: 380px;
+      padding: 1.25rem 2.5rem;
       font-size: 1.25rem;
       font-weight: 800;
       border: none;
@@ -185,140 +182,152 @@
       cursor: pointer;
       background: linear-gradient(135deg, #8b5cf6 0%, #6366f1 100%);
       color: #fff;
-      box-shadow: 0 0 40px rgba(139, 92, 246, 0.45);
+      box-shadow: 0 10px 30px rgba(139, 92, 246, 0.45), 0 0 50px rgba(139, 92, 246, 0.25);
       transition: all .25s cubic-bezier(0.16, 1, 0.3, 1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.6rem;
     }
     #cta-btn:hover {
       transform: translateY(-2px);
-      box-shadow: 0 0 60px rgba(139, 92, 246, 0.7);
+      box-shadow: 0 15px 40px rgba(139, 92, 246, 0.6);
     }
+
+    .variant-toggle-bar {
+      display: flex;
+      gap: 0.5rem;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      padding: 0.3rem;
+      border-radius: 10px;
+      margin-bottom: 0.5rem;
+    }
+    .btn-toggle-arm {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      padding: 0.4rem 0.9rem;
+      border-radius: 7px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-toggle-arm.active {
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+    }
+
+    #final-success {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.8rem;
+      background: rgba(16, 185, 129, 0.08);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      padding: 2rem 2.5rem;
+      border-radius: 18px;
+      width: 100%;
+      text-align: center;
+    }
+    .success-icon-badge {
+      width: 56px;
+      height: 56px;
+      border-radius: 16px;
+      background: rgba(16, 185, 129, 0.18);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      display: grid;
+      place-items: center;
+      font-size: 1.8rem;
+    }
+    .success-title { font-size: 1.35rem; font-weight: 800; color: #34d399; }
+    .success-sub { color: #cbd5e1; font-size: 0.9rem; line-height: 1.5; }
 
     .dashboard-preview {
       position: relative;
       z-index: 10;
-      max-width: 980px;
-      width: 92%;
-      margin: 2.5rem auto 0;
-      background: rgba(15, 23, 42, 0.75);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      border-radius: 18px;
-      box-shadow: 0 30px 80px rgba(0,0,0,0.7), 0 0 60px rgba(139, 92, 246, 0.15);
-      overflow: hidden;
+      width: 100%;
+      max-width: 960px;
+      margin: 1.5rem auto 3.5rem;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 1.8rem 2.2rem;
       backdrop-filter: blur(20px);
     }
-    .preview-header {
-      background: rgba(30, 41, 59, 0.5);
-      border-bottom: 1px solid var(--border);
-      padding: 0.75rem 1.25rem;
+    .dashboard-header {
       display: flex;
+      justify-content: space-between;
       align-items: center;
-      gap: 0.6rem;
+      flex-wrap: wrap;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+      padding-bottom: 1.2rem;
+      border-bottom: 1px solid var(--border);
     }
-    .traffic-lights { display: flex; gap: 6px; }
-    .light { width: 10px; height: 10px; border-radius: 50%; }
-    .light.red { background: #ef4444; }
-    .light.yellow { background: #f59e0b; }
-    .light.green { background: #10b981; }
-
-    .preview-body {
-      padding: 1.8rem;
+    .telemetry-grid {
       display: grid;
-      grid-template-columns: 2fr 1fr;
+      grid-template-columns: 1fr 1fr;
       gap: 1.5rem;
     }
-    .chart-box {
-      background: rgba(2, 6, 23, 0.45);
+    @media (max-width: 700px) {
+      .telemetry-grid { grid-template-columns: 1fr; }
+    }
+    .telemetry-arm {
+      background: rgba(2, 6, 23, 0.5);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 1.4rem;
-    }
-    .mock-bars {
-      display: flex;
-      align-items: flex-end;
-      gap: 1.2rem;
-      height: 120px;
-      padding-top: 1rem;
-      border-bottom: 1px dashed rgba(255,255,255,0.1);
-    }
-    .bar-col {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 0.5rem;
-    }
-    .bar {
-      width: 100%;
-      border-radius: 6px 6px 0 0;
-      transition: height .5s ease;
-    }
-    .bar.control { background: linear-gradient(to top, #0284c7, #38bdf8); height: 80px; }
-    .bar.variant { background: linear-gradient(to top, #d97706, #f59e0b); height: 65px; }
-    .bar-label { font-size: 0.72rem; color: #94a3b8; }
-
-    .feed-box {
-      background: rgba(2, 6, 23, 0.45);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 1.2rem;
+      border-radius: 14px;
+      padding: 1.3rem;
       display: flex;
       flex-direction: column;
       gap: 0.7rem;
     }
-    .feed-item {
-      display: flex;
-      justify-content: space-between;
-      font-size: 0.75rem;
-      padding: 0.5rem 0.6rem;
-      background: rgba(255,255,255,0.02);
-      border-radius: 6px;
-      font-family: 'JetBrains Mono', monospace;
+    .arm-header { display: flex; justify-content: space-between; align-items: center; }
+    .arm-name { font-weight: 700; font-size: 0.95rem; }
+    .arm-stat-big { font-size: 2rem; font-weight: 800; font-family: 'JetBrains Mono', monospace; }
+    .progress-track {
+      height: 9px;
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: 999px;
+      overflow: hidden;
     }
+    .progress-fill { height: 100%; border-radius: 999px; }
 
-    .modal-overlay {
+    #toast {
       position: fixed;
-      inset: 0;
-      background: rgba(0,0,0,0.8);
-      backdrop-filter: blur(10px);
+      top: 1.5rem;
+      right: 1.5rem;
+      z-index: 1000;
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      color: #f8fafc;
+      padding: 0.85rem 1.3rem;
+      border-radius: 12px;
       display: none;
       align-items: center;
-      justify-content: center;
-      z-index: 1000;
+      gap: 0.75rem;
+      font-size: 0.86rem;
+      font-weight: 600;
+      backdrop-filter: blur(16px);
     }
-    .modal-box {
-      background: #0f172a;
-      border: 1px solid rgba(255,255,255,0.18);
-      border-radius: 20px;
-      padding: 2.4rem;
-      width: 90%;
-      max-width: 440px;
-      position: relative;
-    }
-    .modal-close {
-      position: absolute;
-      top: 1.2rem;
-      right: 1.4rem;
-      background: none;
-      border: none;
-      color: #94a3b8;
-      font-size: 1.6rem;
-      cursor: pointer;
-    }
-    .btn-finish-signup {
-      width: 100%;
-      padding: 1rem;
-      background: linear-gradient(135deg, #8b5cf6, #6366f1);
-      border: none;
-      border-radius: 10px;
-      color: #fff;
-      font-size: 1.05rem;
-      font-weight: 700;
-      cursor: pointer;
-      margin-top: 1rem;
+    #confetti-canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 999;
     }
   </style>
 </head>
 <body>
+
+<canvas id="confetti-canvas"></canvas>
+<div id="toast">
+  <span style="size: 1.2rem;">🎉</span>
+  <span id="toast-msg">Goal event button_click simulated!</span>
+</div>
 
 <div class="mesh-glow"></div>
 <div class="bg-grid"></div>
@@ -328,92 +337,157 @@
     <div class="logo-badge">◈</div>
     DataFlow
   </div>
-  <div class="nav-links">
-    <a href="#">Standalone Preview</a>
+  <div class="nav-actions">
+    <div class="nav-badge-variant" id="nav-variant-badge">
+      <span>●</span>
+      <span id="nav-variant-text">Control: "Get Started"</span>
+    </div>
   </div>
 </nav>
 
 <section class="hero">
   <div class="pill-announcement">
-    <span class="live-pulse"></span> Flagsmith A/B Experiment Live
+    <span class="live-pulse"></span> Flagsmith Experimentation Preview
   </div>
 
-  <h1>Turn raw events into <br><span class="grad-text">empirical growth</span></h1>
+  <h1>Turn event telemetry into <br><span class="grad-text">empirical growth</span></h1>
 
   <p class="sub">
-    Connect your telemetry pipeline in minutes. Run Bayesian A/B tests, measure micro-to-macro conversions, and roll out winning features with zero redeploys.
+    Connect your event pipeline in minutes. Run Bayesian A/B tests with ClickHouse storage, verify Sample Ratio Mismatches, and govern rollouts with zero code redeploys.
   </p>
 
-  <div class="variant-switcher">
-    <span>Variant Preview Switcher:</span>
-    <button class="btn-switch active" onclick="switchVariant('control', 'Get Started')">Control</button>
-    <button class="btn-switch" onclick="switchVariant('variant_b', 'Start Free Trial')">Variant B</button>
+  <div class="variant-toggle-bar">
+    <button class="btn-toggle-arm active" id="btn-arm-control" onclick="switchArm('control')">Control ("Get Started")</button>
+    <button class="btn-toggle-arm" id="btn-arm-variant" onclick="switchArm('variant_b')">Variant B ("Start Free Trial")</button>
   </div>
 
   <div class="cta-zone">
-    <button id="cta-btn" onclick="openModal()">Get Started</button>
-  </div>
+    <button id="cta-btn" onclick="executePreviewConversion()">
+      <span id="cta-label">Get Started</span>
+      <span>➔</span>
+    </button>
 
-  <!-- Interactive Mockup -->
-  <div class="dashboard-preview">
-    <div class="preview-header">
-      <div class="traffic-lights">
-        <div class="light red"></div>
-        <div class="light yellow"></div>
-        <div class="light green"></div>
-      </div>
-      <div style="font-size: 0.75rem; color: #94a3b8; font-family: 'JetBrains Mono', monospace;">flagsmith://preview/demo</div>
+    <div id="final-success">
+      <div class="success-icon-badge">✓</div>
+      <div class="success-title">Conversion Recorded!</div>
+      <div class="success-sub">Goal event <code>button_click</code> ingested for this preview session.</div>
+      <button onclick="resetPreview()" style="margin-top:0.5rem; background:rgba(255,255,255,0.1); border:1px solid rgba(255,255,255,0.2); color:#fff; padding:0.5rem 1rem; border-radius:8px; cursor:pointer;">
+        🔄 Test Again
+      </button>
     </div>
-    <div class="preview-body">
-      <div class="chart-box">
-        <div style="font-size: 0.9rem; margin-bottom: 0.8rem; font-weight: 700; color: #cbd5e1;">Realistic Simulated Benchmark Model</div>
-        <div class="mock-bars">
-          <div class="bar-col">
-            <div class="bar control"></div>
-            <div class="bar-label">Control Target (10.5%)</div>
-          </div>
-          <div class="bar-col">
-            <div class="bar variant"></div>
-            <div class="bar-label">Variant B Target (14.2%)</div>
-          </div>
-        </div>
+  </div>
+</section>
+
+<section class="dashboard-preview">
+  <div class="dashboard-header">
+    <h2 style="font-size: 1.15rem; font-weight: 800; color: #fff;">Simulated Telemetry Monitor</h2>
+  </div>
+  <div class="telemetry-grid">
+    <div class="telemetry-arm">
+      <div class="arm-header">
+        <div class="arm-name" style="color: #38bdf8;">◈ Control ("Get Started")</div>
       </div>
-      <div class="feed-box">
-        <div style="font-size: 0.82rem; font-weight: 700; color: #cbd5e1;">Event Tracking Architecture</div>
-        <div class="feed-item"><span style="color: #38bdf8;">exposure</span><span>registered via getExperimentFlag</span></div>
-        <div class="feed-item"><span style="color: #4ade80;">button_click</span><span>deduped occurrence metric</span></div>
-        <div class="feed-item"><span style="color: #c084fc;">warehouse</span><span>clickhouse event ingestion</span></div>
+      <div class="arm-stat-big" style="color: #38bdf8;" id="control-stat">66.4%</div>
+      <div style="font-size:0.8rem; color:#94a3b8;">71 clicks / 107 exposures</div>
+      <div class="progress-track">
+        <div class="progress-fill" style="width: 66.4%; background: #38bdf8;"></div>
+      </div>
+    </div>
+    <div class="telemetry-arm">
+      <div class="arm-header">
+        <div class="arm-name" style="color: #fbbf24;">◈ Variant B ("Start Free Trial")</div>
+      </div>
+      <div class="arm-stat-big" style="color: #fbbf24;" id="variant-stat">59.6%</div>
+      <div style="font-size:0.8rem; color:#94a3b8;">56 clicks / 94 exposures</div>
+      <div class="progress-track">
+        <div class="progress-fill" style="width: 59.6%; background: #fbbf24;"></div>
       </div>
     </div>
   </div>
 </section>
 
-<!-- Modal -->
-<div class="modal-overlay" id="modal">
-  <div class="modal-box">
-    <button class="modal-close" onclick="closeModal()">×</button>
-    <div style="font-size: 0.72rem; text-transform: uppercase; color: #38bdf8; font-weight: 700; margin-bottom: 0.4rem;">Funnel Step 2 of 2</div>
-    <h2 style="font-size: 1.4rem; margin-bottom: 0.4rem;">Complete Registration</h2>
-    <p style="font-size: 0.88rem; color: #94a3b8; margin-bottom: 1rem;">Testing macro-conversion tracking with full funnel telemetry.</p>
-    <button class="btn-finish-signup" onclick="finish()">Finish Registration ➔</button>
-  </div>
-</div>
-
 <script>
-  let text = 'Get Started';
-  function switchVariant(v, t) {
-    text = t;
-    document.getElementById('cta-btn').textContent = t;
-    document.querySelectorAll('.btn-switch').forEach(b => b.classList.remove('active'));
-    event.target.classList.add('active');
-  }
-  function openModal() { document.getElementById('modal').style.display = 'flex'; }
-  function closeModal() { document.getElementById('modal').style.display = 'none'; }
-  function finish() {
-    closeModal();
+  let currentArm = 'control';
+
+  function switchArm(arm) {
+    currentArm = arm;
     const btn = document.getElementById('cta-btn');
-    btn.textContent = '✓ Conversion Recorded!';
-    btn.style.background = '#22c55e';
+    const label = document.getElementById('cta-label');
+    const navText = document.getElementById('nav-variant-text');
+    const bControl = document.getElementById('btn-arm-control');
+    const bVariant = document.getElementById('btn-arm-variant');
+
+    if (arm === 'control') {
+      label.textContent = 'Get Started';
+      navText.textContent = 'Control: "Get Started"';
+      bControl.classList.add('active');
+      bVariant.classList.remove('active');
+    } else {
+      label.textContent = 'Start Free Trial';
+      navText.textContent = 'Challenger: "Start Free Trial"';
+      bVariant.classList.add('active');
+      bControl.classList.remove('active');
+    }
+  }
+
+  function launchConfetti() {
+    const canvas = document.getElementById('confetti-canvas');
+    const ctx = canvas.getContext('2d');
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    const particles = [];
+    const colors = ['#8b5cf6', '#38bdf8', '#34d399', '#f59e0b', '#ec4899'];
+
+    for (let i = 0; i < 50; i++) {
+      particles.push({
+        x: canvas.width / 2,
+        y: canvas.height * 0.4,
+        vx: (Math.random() - 0.5) * 12,
+        vy: (Math.random() - 0.7) * 14,
+        size: Math.random() * 8 + 4,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        alpha: 1,
+        decay: Math.random() * 0.02 + 0.015,
+      });
+    }
+
+    function animate() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      let alive = false;
+      particles.forEach(p => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.4;
+        p.alpha -= p.decay;
+        if (p.alpha > 0) {
+          alive = true;
+          ctx.save();
+          ctx.globalAlpha = p.alpha;
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size / 2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      });
+      if (alive) requestAnimationFrame(animate);
+      else ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+    animate();
+  }
+
+  function executePreviewConversion() {
+    document.getElementById('cta-btn').style.display = 'none';
+    document.getElementById('final-success').style.display = 'flex';
+    launchConfetti();
+    const toast = document.getElementById('toast');
+    toast.style.display = 'flex';
+    setTimeout(() => { toast.style.display = 'none'; }, 3500);
+  }
+
+  function resetPreview() {
+    document.getElementById('cta-btn').style.display = 'flex';
+    document.getElementById('final-success').style.display = 'none';
   }
 </script>
 
