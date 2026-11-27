@@ -1,16 +1,17 @@
 {
-  "name": "ab-test-demo",
+  "name": "dataflow-flagsmith-ab-test",
   "version": "1.0.0",
+  "description": "Production-grade A/B experimentation with Flagsmith, Node.js, and Bayesian statistics",
   "type": "commonjs",
   "scripts": {
     "start": "node server.js",
     "server": "node server.js",
     "demo": "node demo.js",
-    "simulate": "node simulate.js"
+    "simulate": "node simulate.js",
+    "rollout": "node scripts/auto-rollout.js"
   },
   "dependencies": {
     "@flagsmith/nodejs": "^9.1.0",
-    "ab-test-demo": "file:",
     "cookie-parser": "^1.4.7",
     "dotenv": "^16.4.7",
     "express": "^4.21.2"
