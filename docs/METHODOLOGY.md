@@ -94,6 +94,9 @@ $$P(X = 0 \mid N = 9, p = 0.15) = (0.85)^9 \approx 0.2316 \quad (23.2\%)$$
    - Local development and smoke tests run with `DEMO_MODE=true` in `.env`, preventing SDK events from transmitting to the live experiment.
    - Contributors are strictly prohibited from browsing the production Render URL during the live evaluation window to preserve real-traffic purity.
 
+4. **Phase 5 Production Health & Verification Test (28 Nov, 02:25 IST):**
+   - Following service deployment at `https://dataflow-flagsmith-a-b-experimentation-1.onrender.com`, an internal verification check was executed to confirm end-to-end telemetry (identity `e7326105-59af-46e1-b278-a8e8d111f9be` evaluated to Control, with 1 click). This visit is formally logged as an internal pipeline smoke test.
+
 ---
 
 ## 5. Independent Bayesian Beta-Binomial Engine

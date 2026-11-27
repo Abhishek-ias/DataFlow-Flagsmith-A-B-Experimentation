@@ -8,7 +8,7 @@ An A/B testing implementation built for **Toggle Wars: The Flagsmith Experimenta
 
 ## Judge in 60 Seconds
 
-- **Live Application:** [https://dataflow-flagsmith-a-b-experimentation.onrender.com](https://dataflow-flagsmith-a-b-experimentation.onrender.com)
+- **Live Application:** [https://dataflow-flagsmith-a-b-experimentation-1.onrender.com](https://dataflow-flagsmith-a-b-experimentation-1.onrender.com)
 - **Tested Component:** SaaS hero Call-to-Action (CTA) button copy: **Control** (`"Get Started"`) vs **Variant B** (`"Start Free Trial"`).
 - **Primary Metric:** `button_click` (Occurrence aggregation, Flagsmith Metric `#1515`).
 - **Result & Interim Real Traffic (Phase 5 Primary, 50/50):** Pipeline validated (A/A benchmark, $N=201$, 95% CI spanning zero). Phase 5 real-traffic collection currently active; interim and descriptive evaluation pending Sunday checkpoint.
@@ -86,8 +86,8 @@ The following safeguards are implemented in `server.js`:
 
 ## Deployment & Hosting Notes
 
-- **Live URL:** [https://dataflow-flagsmith-a-b-experimentation.onrender.com](https://dataflow-flagsmith-a-b-experimentation.onrender.com)
-- **Cold Starts & Keep-Alive:** Hosted on Render's free tier, which spins down containers after 15 minutes of inactivity. To ensure immediate responsiveness for visitors, a keep-alive ping can be scheduled every 10 minutes via [UptimeRobot](https://uptimerobot.com) targeting `https://dataflow-flagsmith-a-b-experimentation.onrender.com/health`.
+- **Live URL:** [https://dataflow-flagsmith-a-b-experimentation-1.onrender.com](https://dataflow-flagsmith-a-b-experimentation-1.onrender.com)
+- **Cold Starts & Keep-Alive:** Hosted on Render's free tier, which spins down containers after 15 minutes of inactivity. To ensure immediate responsiveness for visitors, a keep-alive ping can be scheduled every 10 minutes via [UptimeRobot](https://uptimerobot.com) targeting `https://dataflow-flagsmith-a-b-experimentation-1.onrender.com/health`.
 
 ---
 
@@ -107,7 +107,7 @@ The following safeguards are implemented in `server.js`:
 ## Demo Video
 
 The 2–3 minute video walkthrough demonstrates:
-1. **Live Production Application:** Visiting [https://dataflow-flagsmith-a-b-experimentation.onrender.com](https://dataflow-flagsmith-a-b-experimentation.onrender.com) and showing deterministic identity bucketing between Control (`"Get Started"`) and Variant B (`"Start Free Trial"`).
+1. **Live Production Application:** Visiting [https://dataflow-flagsmith-a-b-experimentation-1.onrender.com](https://dataflow-flagsmith-a-b-experimentation-1.onrender.com) and showing deterministic identity bucketing between Control (`"Get Started"`) and Variant B (`"Start Free Trial"`).
 2. **Flagsmith Cloud Dashboard:** Inspecting Experiment `#1457`, active 50/50 balanced rollout, and live ClickHouse metric telemetry.
 3. **Governed Rollout Engine:** Running `npm run rollout:dry-run` to demonstrate how the automated rollout engine prevents premature graduation when sample size is underpowered.
 
