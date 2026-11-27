@@ -68,5 +68,5 @@ Data collection will proceed until the interim checkpoint or full sample complet
 - **Timing Validity:** 
   1. The original pre-registration plan was committed at **27 Nov 2026, 23:48 IST** (commit `a69ba87`).
   2. The primary evaluation window (Phase 5) commenced at **28 Nov 2026, 00:30 IST**—strictly *after* the original pre-registration commit.
-  3. Amendment 1 was formally committed to version control at **28 Nov 2026, 01:53 IST** (commit `e1e2268`), when Phase 5 had 0 recorded visitors, so no outcome data could have influenced the analysis plan.
+  3. Amendment 1 was formally committed to version control at **28 Nov 2026, 01:53 IST** (commit `e1e2268`), when the dashboard showed 0 Phase 5 visitors at its 01:45 IST refresh, so no outcome data could have influenced the analysis plan.
 - **Methodological Rationale (Simpson's Paradox Prevention):** Phase 2 operated at 85/15, resulting in 9 Control and 0 Variant B exposures. Pooling Phase 2 with Phase 5 would compare Control over two distinct time periods against Variant B over one, creating the exact conditions for Simpson's paradox. Primary evaluation is therefore strictly confined to the balanced Phase 5 period.

@@ -11,7 +11,7 @@ An A/B testing implementation built for **Toggle Wars: The Flagsmith Experimenta
 - **Live Application:** [https://dataflow-flagsmith-a-b-experimentation.onrender.com](https://dataflow-flagsmith-a-b-experimentation.onrender.com)
 - **Tested Component:** SaaS hero Call-to-Action (CTA) button copy: **Control** (`"Get Started"`) vs **Variant B** (`"Start Free Trial"`).
 - **Primary Metric:** `button_click` (Occurrence aggregation, Flagsmith Metric `#1515`).
-- **Result & Interim Real Traffic (Phase 5 Primary, 50/50):** Pipeline validated (A/A benchmark, $N=201$, 95% CI spanning zero). No Phase 5 visitors recorded yet (0 net visitors past Snapshot 2 as of 28 Nov 02:00 IST, dashboard refreshed 01:55 IST); interim and descriptive evaluation pending Sunday checkpoint.
+- **Result & Interim Real Traffic (Phase 5 Primary, 50/50):** Pipeline validated (A/A benchmark, $N=201$, 95% CI spanning zero). Phase 5 real-traffic collection currently active; interim and descriptive evaluation pending Sunday checkpoint.
   *(Phase 2 historical engineering context and internal smoke test details documented in [docs/METHODOLOGY.md](docs/METHODOLOGY.md)).*
 - **Demo Video:** [2-Minute Screen Walkthrough (Live App, Flagsmith Dashboard & Rollout Gate)](#demo-video)
 
@@ -43,7 +43,7 @@ In `simulate.js`, both arms were executed with the **exact same flat 60% convers
 - **Finding:** Because both arms had identical underlying probabilities, the observed spread was expected random variance. **An interval spanning zero is the expected outcome of an A/A run.** Note that Control's 85% posterior probability sounds more decisive than it is on such a small sample ($N=201$); without true underlying lift, it is simply random sampling variance.
 
 ### 2. Real-World Traffic: Phase 5 as Primary Analysis & Interim Checkpoint
-Real-world traffic is governed by [PREREGISTRATION.md](PREREGISTRATION.md) (with Amendment 1 committed at 01:53 IST, when Phase 5 had 0 recorded visitors, so no outcome data could have influenced the analysis plan):
+Real-world traffic is governed by [PREREGISTRATION.md](PREREGISTRATION.md) (with Amendment 1 committed at 01:53 IST, when the dashboard showed 0 Phase 5 visitors at its 01:45 IST refresh, so no outcome data could have influenced the analysis plan):
 - **Partitioning Principle (Simpson's Paradox Prevention):** During runtime reallocation testing (Phase 2), the split was temporarily set to 85/15, resulting in 9 Control and 0 Variant B exposures. If Phase 2 were pooled with subsequent 50/50 traffic, Control would span two time periods while Variant B spans only one — introducing classic Simpson's paradox. We therefore **designate Phase 5 (50/50 balanced traffic) as the primary analysis**, and report Phase 2 separately as historical runtime-testing context.
 - **Sensitivity & Baseline Assumptions:** Pre-registration planned for an assumed 10% baseline click rate (Horizon A: $\pm 20\%$ relative lift, $N \approx 7,680$; Horizon B: $\pm 40\%$ relative lift, $N \approx 2,064$). Because traffic accumulates naturally over a single weekend, Sunday's submission (Nov 29, 8:00 PM IST) will report an **interim descriptive evaluation** ($N \ge 150-300$), recomputing required sample sizes and credible intervals directly from the observed real baseline.
 
