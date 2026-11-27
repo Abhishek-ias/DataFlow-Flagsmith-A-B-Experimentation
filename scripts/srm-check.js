@@ -61,13 +61,14 @@ if (require.main === module) {
     console.log('  ✅ RESULT: No SRM detected (p >= 0.01). Sample ratio is statistically valid.\n');
   }
 
-  // Test case 2: Phase 2 Real Traffic Allocation (85/15 target)
-  console.log('Evaluating Phase 2 Real Traffic Allocation (85/15 target, illustrative 85 vs 15):');
-  const run2 = calculateSRM(85, 15, 0.85);
+  // Test case 2: Phase 2 Real Traffic Allocation Window (85/15 target, observed: 9 vs 0)
+  console.log('Evaluating Phase 2 Real Traffic Window (85/15 target, Observed: 9 vs 0):');
+  const run2 = calculateSRM(9, 0, 0.85);
+  console.log(`  • Total Exposures: ${run2.total}`);
   console.log(`  • Chi-Square Stat: ${run2.chiSquare}`);
   console.log(`  • p-value:         ${run2.pValue}`);
   if (run2.srmDetected) {
-    console.log('  🚨 RESULT: SRM DETECTED! Potential caching or bucketing failure.\n');
+    console.log('  ❌ RESULT: Severe SRM Detected (p < 0.01)! Data invalid.\n');
   } else {
     console.log('  ✅ RESULT: No SRM detected (p >= 0.01). Sample ratio matches active 85/15 allocation.\n');
   }

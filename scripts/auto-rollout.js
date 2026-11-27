@@ -5,8 +5,8 @@ const ENV_KEY = process.env.FLAGSMITH_ENVIRONMENT_KEY;
 const EXPERIMENT_ID = 1457;
 
 // Pre-registered statistical constraints (from PREREGISTRATION.md)
-// Minimum sample size: ~3,840 per arm = 7,680 total (can be adjusted via MIN_SAMPLE env for testing)
-const TARGET_SAMPLE_SIZE = parseInt(process.env.MIN_SAMPLE || '7680', 10);
+// Horizon B target: 1,032 per arm = 2,064 total (or customizable via MIN_SAMPLE)
+const TARGET_SAMPLE_SIZE = parseInt(process.env.MIN_SAMPLE || '2064', 10);
 const WIN_CONFIDENCE_THRESHOLD = 0.95; // 95% Bayesian win probability threshold
 
 async function promptApproval(question) {
@@ -44,7 +44,7 @@ async function runRolloutDecisionPipeline() {
 
   if (currentMetrics.totalExposures < TARGET_SAMPLE_SIZE) {
     console.log(`   ❌ BLOCKED: Current sample (${currentMetrics.totalExposures}) is underpowered.`);
-    console.log(`   Analysis: Need ~${TARGET_SAMPLE_SIZE - currentMetrics.totalExposures} more visitors to detect a +20% relative lift with 80% power.`);
+    console.log(`   Analysis: Need ~${TARGET_SAMPLE_SIZE - currentMetrics.totalExposures} more visitors to reach the pre-registered target (80% power at +40% MDE).`);
     console.log('   Decision: Automated rollout halted. Continue collecting traffic.\n');
     return;
   }

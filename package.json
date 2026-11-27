@@ -10,6 +10,7 @@
     "audit": "node scripts/verify-all.js",
     "srm": "node scripts/srm-check.js",
     "report": "node scripts/fetch-results.js",
+    "report:real": "node scripts/real-only-report.js",
     "simulate": "node simulate.js",
     "simulate:realistic": "node scripts/simulate-realistic.js",
     "rollout": "node scripts/auto-rollout.js",

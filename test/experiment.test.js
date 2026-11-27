@@ -1,6 +1,7 @@
 require('dotenv').config();
 const { Flagsmith } = require('@flagsmith/nodejs');
 const { calculateSRM } = require('../scripts/srm-check');
+const { computeBayesianPosterior, BASELINE_SNAPSHOT } = require('../scripts/real-only-report');
 const assert = require('assert');
 
 async function runTestSuite() {
@@ -47,11 +48,21 @@ async function runTestSuite() {
   assert.strictEqual(fallbackFlag.enabled, false, 'Non-existent flag should be disabled by default');
   console.log('  ✓ Client safely handles undefined/missing flags without throwing fatal exceptions.\n');
 
+  // TEST 4: Real-Traffic Baseline Subtraction & Beta Posterior Verification
+  console.log('TEST 4: Real-Traffic Baseline Subtraction & Bayesian Engine');
+  assert.strictEqual(BASELINE_SNAPSHOT.control.exposures, 107, 'Baseline Control exposures must be 107');
+  assert.strictEqual(BASELINE_SNAPSHOT.variant_b.exposures, 94, 'Baseline Variant B exposures must be 94');
+  
+  const testPosterior = computeBayesianPosterior(10, 2, 10, 4, 1000);
+  assert(testPosterior.relativeLift.ciLow95 < testPosterior.relativeLift.ciHigh95, 'Credible interval bounds must be ordered');
+  assert(testPosterior.chanceToWin.variant_b > 0 && testPosterior.chanceToWin.variant_b < 1, 'Win probability must be between 0 and 1');
+  console.log('  ✓ Baseline constants and Monte Carlo Bayesian sampler validated.\n');
+
   // Clean shutdown
   await flagsmith.close();
 
   console.log('====================================================');
-  console.log('🎉 ALL RIGOR TESTS PASSED SUCCESSFULLY (3/3)');
+  console.log('🎉 ALL RIGOR TESTS PASSED SUCCESSFULLY (4/4)');
   console.log('====================================================');
 }
 
