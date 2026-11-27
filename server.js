@@ -281,106 +281,58 @@ function renderHTML({
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>DataFlow — Continuous Experimentation & Feature Flagging</title>
+  <title>DataFlow — Real-Time A/B Experimentation Engine</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     
     :root {
-      --bg: #090d16;
-      --bg-card: #0f172a;
-      --bg-elevated: #1e293b;
-      --border: #1e293b;
-      --border-light: #334155;
-      --primary: #2563eb;
-      --primary-hover: #1d4ed8;
+      --bg: #07090e;
+      --card-bg: rgba(18, 24, 38, 0.7);
+      --border: rgba(255, 255, 255, 0.08);
+      --border-hover: rgba(168, 85, 247, 0.35);
+      --primary: #8b5cf6;
       --accent: #38bdf8;
-      --amber: #f59e0b;
-      --emerald: #10b981;
       --text: #f8fafc;
       --text-muted: #94a3b8;
-      --text-dim: #64748b;
     }
 
     body {
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-family: 'Plus Jakarta Sans', -apple-system, sans-serif;
       background: var(--bg);
       color: var(--text);
       min-height: 100vh;
       display: flex;
       flex-direction: column;
+      overflow-x: hidden;
       line-height: 1.5;
-      -webkit-font-smoothing: antialiased;
     }
 
-    /* Subtle background dot pattern */
-    .bg-grid {
+    .mesh-glow {
       position: absolute;
-      inset: 0;
-      background-image: radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px);
-      background-size: 24px 24px;
-      mask-image: linear-gradient(to bottom, black 30%, transparent 95%);
+      top: -200px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 1000px;
+      height: 550px;
+      background: radial-gradient(circle, rgba(139, 92, 246, 0.28) 0%, rgba(56, 189, 248, 0.15) 35%, transparent 70%);
+      filter: blur(100px);
       z-index: 0;
       pointer-events: none;
     }
 
-    /* Top Reviewer Debug Banner (Vercel/Stripe style) */
-    .top-debug-bar {
-      background: #0f172a;
-      border-bottom: 1px solid #1e293b;
-      padding: 0.5rem 2rem;
-      font-size: 0.78rem;
-      color: var(--text-muted);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 0.75rem;
-      position: relative;
-      z-index: 60;
+    .bg-grid {
+      position: absolute;
+      inset: 0;
+      background-image: radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px);
+      background-size: 28px 28px;
+      mask-image: linear-gradient(to bottom, black 30%, transparent 90%);
+      z-index: 0;
+      pointer-events: none;
     }
-    .debug-left {
-      display: flex;
-      align-items: center;
-      gap: 0.75rem;
-      flex-wrap: wrap;
-    }
-    .debug-tag {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.4rem;
-      padding: 0.2rem 0.6rem;
-      border-radius: 4px;
-      font-weight: 600;
-      font-size: 0.74rem;
-      background: ${isControl ? 'rgba(56, 189, 248, 0.12)' : 'rgba(245, 158, 11, 0.12)'};
-      border: 1px solid ${isControl ? 'rgba(56, 189, 248, 0.3)' : 'rgba(245, 158, 11, 0.3)'};
-      color: ${isControl ? '#38bdf8' : '#fbbf24'};
-    }
-    .debug-right {
-      display: flex;
-      align-items: center;
-      gap: 0.6rem;
-    }
-    .btn-debug {
-      background: var(--bg-elevated);
-      border: 1px solid var(--border-light);
-      color: #f1f5f9;
-      padding: 0.25rem 0.65rem;
-      border-radius: 4px;
-      font-size: 0.74rem;
-      font-weight: 600;
-      text-decoration: none;
-      display: inline-flex;
-      align-items: center;
-      gap: 0.3rem;
-      transition: background-color .15s ease;
-    }
-    .btn-debug:hover { background: #334155; }
 
-    /* Main Navigation */
     nav {
       position: sticky;
       top: 0;
@@ -388,64 +340,56 @@ function renderHTML({
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 0.9rem 2.5rem;
+      padding: 1.1rem 3.5rem;
       border-bottom: 1px solid var(--border);
-      background: rgba(9, 13, 22, 0.95);
-      backdrop-filter: blur(14px);
+      background: rgba(7, 9, 14, 0.8);
+      backdrop-filter: blur(16px);
     }
     .logo {
-      font-size: 1.15rem;
-      font-weight: 700;
+      font-size: 1.35rem;
+      font-weight: 800;
+      letter-spacing: -0.5px;
       display: flex;
       align-items: center;
-      gap: 0.55rem;
+      gap: 0.6rem;
       color: #fff;
-      text-decoration: none;
-      letter-spacing: -0.3px;
     }
     .logo-badge {
-      background: var(--primary);
-      width: 26px;
-      height: 26px;
-      border-radius: 6px;
+      background: linear-gradient(135deg, #a855f7, #38bdf8);
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
       display: grid;
       place-items: center;
-      font-size: 0.85rem;
-      font-weight: 700;
+      font-size: 0.9rem;
+      font-weight: 800;
       color: #fff;
+      box-shadow: 0 0 16px rgba(168, 85, 247, 0.4);
     }
-    .nav-links {
-      display: flex;
-      align-items: center;
-      gap: 2rem;
-    }
-    .nav-links a {
-      color: var(--text-muted);
-      text-decoration: none;
-      font-size: 0.86rem;
-      font-weight: 500;
-      transition: color .15s ease;
-    }
+    .nav-links { display: flex; gap: 2.2rem; align-items: center; }
+    .nav-links a { color: var(--text-muted); text-decoration: none; font-size: 0.9rem; font-weight: 600; transition: color .2s; }
     .nav-links a:hover { color: #fff; }
-    .nav-actions {
-      display: flex;
-      align-items: center;
-      gap: 0.8rem;
-    }
+    
     .btn-nav-primary {
-      background: var(--primary);
-      border: 1px solid #3b82f6;
-      color: #fff;
-      padding: 0.45rem 1rem;
-      border-radius: 6px;
-      font-size: 0.82rem;
+      background: linear-gradient(135deg, rgba(139,92,246,0.2), rgba(56,189,248,0.15));
+      border: 1px solid rgba(139,92,246,0.4);
+      color: #e2e8f0;
+      padding: 0.5rem 1.1rem;
+      border-radius: 8px;
+      font-size: 0.85rem;
       font-weight: 600;
       text-decoration: none;
-      transition: background-color .15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      transition: all .2s;
     }
-    .btn-nav-primary:hover { background: var(--primary-hover); }
+    .btn-nav-primary:hover {
+      background: linear-gradient(135deg, rgba(139,92,246,0.35), rgba(56,189,248,0.25));
+      border-color: rgba(139,92,246,0.6);
+      transform: translateY(-1px);
+    }
 
-    /* Hero Section */
     .hero {
       position: relative;
       z-index: 10;
@@ -453,777 +397,430 @@ function renderHTML({
       flex-direction: column;
       align-items: center;
       text-align: center;
-      padding: 4.5rem 1.5rem 3rem;
-      gap: 1.4rem;
+      padding: 5.5rem 1.5rem 3rem;
+      gap: 1.7rem;
     }
 
     .pill-announcement {
       display: inline-flex;
       align-items: center;
-      gap: 0.5rem;
-      background: var(--bg-card);
-      border: 1px solid var(--border-light);
+      gap: 0.6rem;
+      background: rgba(139, 92, 246, 0.1);
+      border: 1px solid rgba(139, 92, 246, 0.3);
       border-radius: 999px;
       padding: 0.35rem 1rem;
       font-size: 0.82rem;
       font-weight: 600;
-      color: var(--text-muted);
+      color: #c084fc;
+      box-shadow: 0 0 20px rgba(139, 92, 246, 0.15);
     }
     .live-pulse {
       width: 7px;
       height: 7px;
       border-radius: 50%;
-      background: var(--emerald);
+      background: #22c55e;
+      box-shadow: 0 0 10px #22c55e;
     }
 
     h1 {
-      font-size: clamp(2.4rem, 5.2vw, 4rem);
+      font-size: clamp(2.8rem, 6vw, 4.5rem);
       font-weight: 800;
-      line-height: 1.15;
-      letter-spacing: -1.5px;
-      color: #f8fafc;
+      line-height: 1.1;
+      letter-spacing: -2px;
       max-width: 860px;
     }
-    .accent-gradient {
-      color: var(--accent);
+    .grad-text {
+      background: linear-gradient(135deg, #c084fc 0%, #38bdf8 50%, #34d399 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
     }
 
     .sub {
-      font-size: 1.15rem;
+      font-size: 1.25rem;
       color: var(--text-muted);
-      max-width: 660px;
+      max-width: 620px;
       line-height: 1.6;
       font-weight: 400;
     }
 
-    /* Primary CTA Area */
     .cta-zone {
       display: flex;
       flex-direction: column;
       align-items: center;
       gap: 0.85rem;
-      margin-top: 0.6rem;
-      width: 100%;
-      max-width: 480px;
+      margin-top: 0.5rem;
     }
     #cta-btn {
       position: relative;
-      width: 100%;
-      max-width: 340px;
-      padding: 1rem 2.2rem;
-      font-size: 1.12rem;
-      font-weight: 600;
-      border: 1px solid #3b82f6;
-      border-radius: 8px;
+      padding: 1.25rem 3.5rem;
+      font-size: 1.25rem;
+      font-weight: 800;
+      border: none;
+      border-radius: 14px;
       cursor: pointer;
-      background: var(--primary);
+      background: linear-gradient(135deg, #8b5cf6 0%, #6366f1 100%);
       color: #fff;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3), 0 1px 2px rgba(0, 0, 0, 0.2);
-      transition: background-color 0.15s ease, transform 0.1s ease;
+      box-shadow: 0 0 40px rgba(139, 92, 246, 0.45);
+      transition: all .25s cubic-bezier(0.16, 1, 0.3, 1);
       letter-spacing: -0.2px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 0.5rem;
     }
     #cta-btn:hover {
-      background: var(--primary-hover);
-      border-color: #2563eb;
-      transform: translateY(-1px);
+      transform: translateY(-2px);
+      box-shadow: 0 0 60px rgba(139, 92, 246, 0.7);
     }
     #cta-btn:active { transform: translateY(0); }
-    #cta-btn:disabled { opacity: 0.65; cursor: not-allowed; transform: none; }
+    #cta-btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
 
     .micro-trust {
       display: flex;
       align-items: center;
-      justify-content: center;
-      flex-wrap: wrap;
-      gap: 0.75rem;
-      font-size: 0.8rem;
-      color: var(--text-dim);
-    }
-    .trust-tag {
-      background: var(--bg-card);
-      padding: 0.2rem 0.55rem;
-      border-radius: 4px;
-      border: 1px solid var(--border);
-      color: var(--text-muted);
-    }
-
-    /* Success Card after conversion */
-    #final-success {
-      display: ${alreadyClicked ? 'flex' : 'none'};
-      flex-direction: column;
-      align-items: center;
-      gap: 0.75rem;
-      background: rgba(16, 185, 129, 0.06);
-      border: 1px solid rgba(16, 185, 129, 0.3);
-      padding: 1.8rem 2.4rem;
-      border-radius: 10px;
-      width: 100%;
-      text-align: center;
-    }
-    .success-icon-badge {
-      width: 44px;
-      height: 44px;
-      border-radius: 8px;
-      background: rgba(16, 185, 129, 0.15);
-      border: 1px solid rgba(16, 185, 129, 0.35);
-      display: grid;
-      place-items: center;
-      font-size: 1.4rem;
-      color: #34d399;
-    }
-    .success-title { font-size: 1.2rem; font-weight: 700; color: #34d399; }
-    .success-sub { color: #cbd5e1; font-size: 0.88rem; line-height: 1.5; max-width: 420px; }
-    .btn-reroll-success {
-      margin-top: 0.4rem;
-      background: var(--bg-card);
-      border: 1px solid var(--border-light);
-      color: #f1f5f9;
-      padding: 0.5rem 1.2rem;
-      border-radius: 6px;
-      font-size: 0.82rem;
-      font-weight: 600;
-      text-decoration: none;
-      display: inline-flex;
-      align-items: center;
-      gap: 0.45rem;
-      transition: background-color .15s ease;
-    }
-    .btn-reroll-success:hover { background: var(--bg-elevated); }
-
-    /* Product Console Window Preview */
-    .console-window {
-      position: relative;
-      z-index: 10;
-      width: 100%;
-      max-width: 960px;
-      margin: 1.5rem auto 4.5rem;
-      background: #0f172a;
-      border: 1px solid var(--border-light);
-      border-radius: 12px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
-      overflow: hidden;
-    }
-    .console-titlebar {
-      background: #090d16;
-      border-bottom: 1px solid var(--border);
-      padding: 0.75rem 1.2rem;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 0.8rem;
-    }
-    .window-dots {
-      display: flex;
-      gap: 0.45rem;
-      align-items: center;
-    }
-    .dot { width: 10px; height: 10px; border-radius: 50%; }
-    .dot.red { background: #ef4444; }
-    .dot.yellow { background: #f59e0b; }
-    .dot.green { background: #10b981; }
-
-    .console-tabs {
-      display: flex;
-      gap: 0.4rem;
-    }
-    .tab-btn {
-      background: transparent;
-      border: none;
-      color: var(--text-muted);
-      padding: 0.35rem 0.85rem;
-      border-radius: 6px;
-      font-size: 0.78rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all .15s ease;
-    }
-    .tab-btn.active {
-      background: var(--bg-card);
-      color: #fff;
-    }
-    .tab-btn:hover:not(.active) { color: #fff; }
-
-    .console-body {
-      padding: 1.5rem;
-    }
-    .tab-content { display: none; }
-    .tab-content.active { display: block; }
-
-    /* Telemetry Grid */
-    .telemetry-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
       gap: 1.2rem;
-    }
-    @media (max-width: 680px) {
-      .telemetry-grid { grid-template-columns: 1fr; }
-    }
-    .telemetry-arm {
-      background: #090d16;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 1.2rem;
-      display: flex;
-      flex-direction: column;
-      gap: 0.6rem;
-    }
-    .arm-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-    .arm-name { font-weight: 600; font-size: 0.88rem; display: flex; align-items: center; gap: 0.4rem; }
-    .arm-pill {
-      font-size: 0.72rem;
-      font-weight: 600;
-      padding: 0.15rem 0.5rem;
-      border-radius: 4px;
-    }
-    .arm-stat-big {
-      font-size: 1.9rem;
-      font-weight: 700;
-      letter-spacing: -0.5px;
-      font-family: 'JetBrains Mono', monospace;
-    }
-    .arm-stat-sub { font-size: 0.78rem; color: var(--text-muted); }
-    .progress-track {
-      height: 6px;
-      background: var(--border);
-      border-radius: 3px;
-      overflow: hidden;
-      margin-top: 0.1rem;
-    }
-    .progress-fill { height: 100%; border-radius: 3px; }
-
-    /* Pipeline Flow Diagram */
-    .flow-steps {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 0.6rem;
-      padding: 0.8rem 0;
-      overflow-x: auto;
-    }
-    .flow-step {
-      flex: 1;
-      min-width: 140px;
-      background: #090d16;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 1rem 0.8rem;
-      text-align: center;
-    }
-    .flow-step-icon { font-size: 1.3rem; margin-bottom: 0.35rem; }
-    .flow-step-title { font-size: 0.82rem; font-weight: 600; color: #f1f5f9; }
-    .flow-step-sub { font-size: 0.72rem; color: var(--text-muted); margin-top: 0.2rem; }
-    .flow-arrow { color: var(--text-dim); font-size: 1rem; }
-
-    /* Trust Logos Strip */
-    .trust-strip {
-      text-align: center;
-      margin-bottom: 5rem;
-      padding: 0 1.5rem;
-    }
-    .trust-title {
-      font-size: 0.78rem;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 1px;
-      color: var(--text-dim);
-      margin-bottom: 1.5rem;
-    }
-    .trust-logos {
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 3rem;
-      opacity: 0.75;
-    }
-    .trust-logo-item {
-      font-size: 0.95rem;
-      font-weight: 700;
-      color: var(--text-muted);
-      letter-spacing: -0.2px;
-      display: flex;
-      align-items: center;
-      gap: 0.4rem;
+      font-size: 0.82rem;
+      color: #64748b;
+      margin-top: 0.2rem;
     }
 
-    /* Features Grid */
     .features {
       position: relative;
       z-index: 10;
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
       gap: 1.5rem;
-      max-width: 960px;
-      margin: 0 auto 5rem;
+      max-width: 1040px;
+      margin: 4.5rem auto 5rem;
       padding: 0 1.5rem;
       width: 100%;
     }
     .card {
-      background: var(--bg-card);
+      background: var(--card-bg);
       border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 1.8rem;
-      transition: border-color .15s ease;
+      border-radius: 16px;
+      padding: 2rem;
+      transition: all .25s ease;
+      backdrop-filter: blur(12px);
     }
-    .card:hover { border-color: var(--border-light); }
+    .card:hover {
+      border-color: var(--border-hover);
+      transform: translateY(-4px);
+      box-shadow: 0 15px 35px rgba(0,0,0,0.4);
+    }
     .card-icon {
-      width: 40px;
-      height: 40px;
-      border-radius: 8px;
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
       display: grid;
       place-items: center;
-      font-size: 1.3rem;
-      margin-bottom: 1rem;
-      background: var(--bg-elevated);
-      border: 1px solid var(--border-light);
+      font-size: 1.4rem;
+      margin-bottom: 1.2rem;
+      background: rgba(139, 92, 246, 0.12);
+      border: 1px solid rgba(139, 92, 246, 0.3);
     }
-    .card h3 { font-size: 1.05rem; margin-bottom: 0.45rem; color: #fff; font-weight: 600; }
-    .card p { font-size: 0.88rem; color: var(--text-muted); line-height: 1.6; }
+    .card h3 { font-size: 1.15rem; margin-bottom: 0.6rem; color: #fff; font-weight: 700; }
+    .card p { font-size: 0.92rem; color: var(--text-muted); line-height: 1.6; }
 
-    /* Floating Reviewer Controls (Bottom Right) */
-    .reviewer-dock {
-      position: fixed;
-      bottom: 1.2rem;
-      right: 1.2rem;
-      z-index: 100;
-      display: flex;
+    #final-success {
+      display: ${alreadyClicked ? 'flex' : 'none'};
       flex-direction: column;
-      align-items: flex-end;
-      gap: 0.6rem;
-    }
-    .btn-toggle-reviewer {
-      background: #0f172a;
-      border: 1px solid var(--border-light);
-      color: #f8fafc;
-      padding: 0.5rem 0.95rem;
-      border-radius: 8px;
-      font-size: 0.78rem;
-      font-weight: 600;
-      cursor: pointer;
-      display: flex;
       align-items: center;
-      gap: 0.5rem;
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+      gap: 0.6rem;
+      background: rgba(34,197,94,0.08);
+      border: 1px solid rgba(34,197,94,0.3);
+      padding: 1.6rem 2.8rem;
+      border-radius: 16px;
     }
-    .btn-toggle-reviewer:hover { background: #1e293b; }
+    .success-icon { font-size: 2.8rem; }
+    .success-title { font-size: 1.4rem; font-weight: 800; color: #4ade80; }
+    .success-sub { color: #cbd5e1; font-size: 0.92rem; }
 
-    .reviewer-panel {
-      display: none;
-      background: #0f172a;
-      border: 1px solid var(--border-light);
-      border-radius: 10px;
-      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.6);
+    /* ── Floating Inspector HUD ── */
+    .inspector {
+      position: fixed;
+      bottom: 1.5rem;
+      right: 1.5rem;
+      z-index: 100;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 16px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.8), 0 0 30px rgba(139,92,246,0.2);
       width: 360px;
-      max-width: calc(100vw - 2.5rem);
       overflow: hidden;
-      font-size: 0.8rem;
+      font-size: 0.82rem;
+      backdrop-filter: blur(16px);
     }
-    .reviewer-header {
-      background: #1e293b;
-      padding: 0.75rem 1rem;
+    .inspector-header {
+      background: rgba(30, 41, 59, 0.8);
+      padding: 0.85rem 1.1rem;
       display: flex;
       justify-content: space-between;
       align-items: center;
+      cursor: pointer;
       border-bottom: 1px solid var(--border);
     }
-    .reviewer-title { font-weight: 700; color: #fff; font-size: 0.82rem; }
-    .btn-close-reviewer {
-      background: transparent;
-      border: none;
-      color: var(--text-muted);
-      cursor: pointer;
-      font-size: 1rem;
-      line-height: 1;
+    .inspector-title { font-weight: 800; color: #38bdf8; display: flex; align-items: center; gap: 0.5rem; }
+    .inspector-body { padding: 1.1rem; display: flex; flex-direction: column; gap: 0.7rem; }
+    .row { display: flex; justify-content: space-between; color: #94a3b8; }
+    .val { font-family: 'JetBrains Mono', monospace; color: #f1f5f9; font-weight: 600; }
+    .badge-variant {
+      padding: 0.18rem 0.55rem;
+      border-radius: 6px;
+      font-weight: 800;
+      color: #000;
+      background: ${isControl ? '#38bdf8' : '#f59e0b'};
     }
-    .reviewer-body { padding: 1rem; display: flex; flex-direction: column; gap: 0.7rem; max-height: 70vh; overflow-y: auto; }
-    .row { display: flex; justify-content: space-between; align-items: center; color: var(--text-muted); font-size: 0.78rem; }
-    .val { font-family: 'JetBrains Mono', monospace; color: #f1f5f9; font-weight: 600; font-size: 0.76rem; }
-
-    /* Toast */
-    #toast {
-      position: fixed;
-      top: 1.2rem;
-      right: 1.2rem;
-      z-index: 1000;
-      background: #0f172a;
-      border: 1px solid rgba(16, 185, 129, 0.4);
+    
+    .analytics-panel {
+      background: rgba(2, 6, 23, 0.6);
+      border-radius: 12px;
+      padding: 0.9rem;
+      border: 1px solid var(--border);
+      margin-top: 0.3rem;
+    }
+    .analytics-title {
+      font-weight: 700;
       color: #f8fafc;
-      padding: 0.75rem 1.15rem;
-      border-radius: 8px;
-      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
-      display: none;
-      align-items: center;
-      gap: 0.6rem;
-      font-size: 0.84rem;
-      font-weight: 500;
+      font-size: 0.78rem;
+      margin-bottom: 0.6rem;
+      display: flex;
+      justify-content: space-between;
     }
+    .stat-label { display: flex; justify-content: space-between; font-size: 0.74rem; margin-bottom: 0.25rem; color: #cbd5e1; }
+    .stat-track { height: 8px; background: rgba(255,255,255,0.06); border-radius: 999px; overflow: hidden; margin-bottom: 0.6rem; }
+    .stat-fill { height: 100%; border-radius: 999px; transition: width .6s ease; }
 
-    footer {
-      border-top: 1px solid var(--border);
-      padding: 2.5rem 1.5rem;
-      text-align: center;
-      font-size: 0.82rem;
-      color: var(--text-dim);
-      margin-top: auto;
-      background: var(--bg);
+    .real-feed {
+      background: rgba(0,0,0,0.3);
+      border-radius: 8px;
+      padding: 0.6rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
     }
-    footer a { color: var(--text-muted); text-decoration: none; }
-    footer a:hover { color: #fff; }
+    .feed-row { display: flex; justify-content: space-between; }
+
+    .inspector-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      margin-top: 0.4rem;
+      border-top: 1px solid var(--border);
+      padding-top: 0.8rem;
+    }
+    .btn-judge {
+      background: rgba(255,255,255,0.06);
+      color: #f3f4f6;
+      border: 1px solid var(--border);
+      padding: 0.55rem 0.9rem;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+      text-decoration: none;
+      transition: all .2s;
+    }
+    .btn-judge:hover { background: rgba(255,255,255,0.12); }
+    .btn-judge.primary {
+      background: linear-gradient(135deg, #8b5cf6, #7c3aed);
+      color: #fff;
+      border: none;
+    }
+    #sim-status { font-size: 0.78rem; color: #4ade80; text-align: center; min-height: 1.1rem; }
   </style>
 </head>
 <body>
 
-<div id="toast">
-  <span style="color: #34d399; font-weight: 700;">✓</span>
-  <span id="toast-msg">Goal event <code>button_click</code> ingested by Flagsmith!</span>
-</div>
-
+<div class="mesh-glow"></div>
 <div class="bg-grid"></div>
 
-<!-- Top Reviewer / Test Mode Banner -->
-<div class="top-debug-bar">
-  <div class="debug-left">
-    <span>🧪 <strong>Flagsmith Experiment Active:</strong> <code>button_copy_test</code> (#1457)</span>
-    <span class="debug-tag">
-      <span>●</span>
-      <span>Assigned: ${isControl ? 'Control ("Get Started")' : 'Challenger ("Start Free Trial")'}</span>
-    </span>
-    <span>Split: 50% / 50%</span>
-  </div>
-  <div class="debug-right">
-    <a href="/api/reset-identity" class="btn-debug" title="Resets identity cookie and re-evaluates randomized variant">
-      🎲 Re-Roll Variant
-    </a>
-    <a href="https://app.flagsmith.com/project/56827/environment/${esc(ENV_KEY)}/experiments/1457" target="_blank" class="btn-debug">
-      Flagsmith Cloud ↗
-    </a>
-  </div>
-</div>
-
-<!-- Main Navigation -->
 <nav>
-  <a href="/" class="logo">
+  <div class="logo">
     <div class="logo-badge">◈</div>
-    <span>DataFlow</span>
-  </a>
-
-  <div class="nav-links">
-    <a href="#platform">Platform</a>
-    <a href="#architecture">Architecture</a>
-    <a href="#telemetry">Live Telemetry</a>
-    <a href="https://github.com/Abhishek-ias/DataFlow-Flagsmith-A-B-Experimentation" target="_blank">GitHub ↗</a>
+    DataFlow
   </div>
-
-  <div class="nav-actions">
-    <a href="/health" class="btn-debug">API Health</a>
-    <a href="#cta-btn" class="btn-nav-primary">${esc(buttonText)}</a>
+  <div class="nav-links">
+    <a href="#features">Features</a>
+    <a href="https://app.flagsmith.com/project/56827/environment/${esc(ENV_KEY)}/experiments/1457" target="_blank" class="btn-nav-primary">Flagsmith Cloud ↗</a>
   </div>
 </nav>
 
-<!-- Hero Section -->
 <section class="hero">
   <div class="pill-announcement">
-    <span class="live-pulse"></span>
-    <span>ClickHouse Bayesian Telemetry Pipeline Live</span>
+    <span class="live-pulse"></span> Flagsmith Experimentation Active
   </div>
 
-  <h1>Ship features faster.<br>Prove impact with <span class="accent-gradient">empirical certainty</span>.</h1>
+  <h1>Turn raw events into <br><span class="grad-text">empirical growth</span></h1>
 
   <p class="sub">
-    DataFlow combines sub-millisecond multivariate feature flags, managed ClickHouse event analytics, and continuous Bayesian governance. Run production A/B tests with zero redeploys.
+    Connect your telemetry pipeline in minutes. Run Bayesian A/B tests, measure conversion events with data warehouse storage, and roll out winning features without code redeploys.
   </p>
 
   <div class="cta-zone">
-    <button id="cta-btn" onclick="executeConversion()" style="${alreadyClicked ? 'display:none;' : ''}">
-      <span>${esc(buttonText)}</span>
-      <span style="font-size: 0.95rem; opacity: 0.85;">➔</span>
-    </button>
-
+    <button id="cta-btn" onclick="executeConversion()" style="${alreadyClicked ? 'display:none;' : ''}">${esc(buttonText)}</button>
     <div class="micro-trust" id="cta-hint" style="${alreadyClicked ? 'display:none;' : ''}">
-      <span class="trust-tag">Assigned Variant: <strong>${esc(buttonText)}</strong></span>
+      <span>Variant: <strong>${esc(buttonText)}</strong></span>
       <span>•</span>
-      <span>1 Click = 1 Ingested <code>button_click</code> Event</span>
+      <span>Assigned to cookie session</span>
     </div>
 
-    <!-- Conversion Success State -->
     <div id="final-success">
-      <div class="success-icon-badge">✓</div>
-      <div class="success-title">Conversion Recorded</div>
-      <div class="success-sub">
-        Goal event <code>button_click</code> was ingested by Flagsmith's ClickHouse warehouse for identity <code>${esc(userId.slice(0, 12))}…</code>. Single-exposure deduplication active.
-      </div>
-      <a href="/api/reset-identity" class="btn-reroll-success">
-        🔄 Re-roll Identity & Test Variant Again
-      </a>
+      <div class="success-icon">🎉</div>
+      <div class="success-title">Conversion Recorded!</div>
+      <div class="success-sub">Goal event <code>button_click</code> ingested by Flagsmith warehouse for this identity.</div>
     </div>
   </div>
 </section>
 
-<!-- Product Console Preview Window -->
-<section class="console-window" id="telemetry">
-  <div class="console-titlebar">
-    <div class="window-dots">
-      <span class="dot red"></span>
-      <span class="dot yellow"></span>
-      <span class="dot green"></span>
-      <span style="color: var(--text-dim); margin-left: 0.5rem; font-family: 'JetBrains Mono', monospace;">dataflow.internal / experiments / button_copy_test</span>
-    </div>
-    <div class="console-tabs">
-      <button class="tab-btn active" onclick="switchTab('telemetry', this)">Live Counters</button>
-      <button class="tab-btn" onclick="switchTab('architecture', this)">Pipeline Flow</button>
-      <button class="tab-btn" onclick="switchTab('governance', this)">Rigor Gates</button>
-    </div>
-  </div>
-
-  <div class="console-body">
-    <!-- Tab 1: Live Counters -->
-    <div class="tab-content active" id="tab-telemetry">
-      <div class="telemetry-grid">
-        <!-- Control Arm -->
-        <div class="telemetry-arm" style="${isControl ? 'border-color: rgba(56, 189, 248, 0.4);' : ''}">
-          <div class="arm-header">
-            <div class="arm-name">
-              <span style="color: #38bdf8;">◈</span> Control ("Get Started")
-            </div>
-            <span class="arm-pill" style="background: rgba(56,189,248,0.12); color: #38bdf8;">
-              ${isControl ? 'YOUR ASSIGNED ARM' : 'Baseline'}
-            </span>
-          </div>
-          <div class="arm-stat-big" style="color: #38bdf8;">${controlRate}%</div>
-          <div class="arm-stat-sub">
-            <strong>${appStats.control.conversions}</strong> conversions from <strong>${appStats.control.exposures}</strong> session exposures
-          </div>
-          <div class="progress-track">
-            <div class="progress-fill" style="width: ${controlRate}%; background: #38bdf8;"></div>
-          </div>
-        </div>
-
-        <!-- Variant B Arm -->
-        <div class="telemetry-arm" style="${!isControl ? 'border-color: rgba(245, 158, 11, 0.4);' : ''}">
-          <div class="arm-header">
-            <div class="arm-name">
-              <span style="color: #fbbf24;">◈</span> Variant B ("Start Free Trial")
-            </div>
-            <span class="arm-pill" style="background: rgba(245,158,11,0.12); color: #fbbf24;">
-              ${!isControl ? 'YOUR ASSIGNED ARM' : 'Challenger'}
-            </span>
-          </div>
-          <div class="arm-stat-big" style="color: #fbbf24;">${variantRate}%</div>
-          <div class="arm-stat-sub">
-            <strong>${appStats.variant_b.conversions}</strong> conversions from <strong>${appStats.variant_b.exposures}</strong> session exposures
-          </div>
-          <div class="progress-track">
-            <div class="progress-fill" style="width: ${variantRate}%; background: #fbbf24;"></div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Tab 2: Architecture Pipeline -->
-    <div class="tab-content" id="tab-architecture">
-      <div class="flow-steps">
-        <div class="flow-step">
-          <div class="flow-step-icon">🍪</div>
-          <div class="flow-step-title">1. Identity Cookie</div>
-          <div class="flow-step-sub">30-day UUID via HTTP-only cookie</div>
-        </div>
-        <div class="flow-arrow">➔</div>
-        <div class="flow-step">
-          <div class="flow-step-icon">⚙️</div>
-          <div class="flow-step-title">2. Node.js SDK</div>
-          <div class="flow-step-sub">Deterministic multivariate bucketing</div>
-        </div>
-        <div class="flow-arrow">➔</div>
-        <div class="flow-step">
-          <div class="flow-step-icon">📥</div>
-          <div class="flow-step-title">3. ClickHouse</div>
-          <div class="flow-step-sub">Columnar event telemetry stream</div>
-        </div>
-        <div class="flow-arrow">➔</div>
-        <div class="flow-step">
-          <div class="flow-step-icon">📈</div>
-          <div class="flow-step-title">4. Bayesian Engine</div>
-          <div class="flow-step-sub">Continuous lift & 95% Credible Interval</div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Tab 3: Rigor & Governance -->
-    <div class="tab-content" id="tab-governance">
-      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.8rem;">
-        <div style="background: #090d16; padding: 0.9rem; border-radius: 8px; border: 1px solid var(--border);">
-          <div style="color: #34d399; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.2rem;">✓ SRM Guardrail</div>
-          <p style="font-size: 0.76rem; color: var(--text-muted);">Pearson's &chi;&sup2; test ensures observed traffic matches configured 50/50 ratio.</p>
-        </div>
-        <div style="background: #090d16; padding: 0.9rem; border-radius: 8px; border: 1px solid var(--border);">
-          <div style="color: #34d399; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.2rem;">✓ Zero-Trust Identity</div>
-          <p style="font-size: 0.76rem; color: var(--text-muted);">Conversions strictly use server-validated UUID cookies to prevent spoofing.</p>
-        </div>
-        <div style="background: #090d16; padding: 0.9rem; border-radius: 8px; border: 1px solid var(--border);">
-          <div style="color: #34d399; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.2rem;">✓ Pre-Registered Gate</div>
-          <p style="font-size: 0.76rem; color: var(--text-muted);">Automated rollout script blocks graduation until N &ge; 2,064 and Win Prob &ge; 95%.</p>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- Customer Trust Strip -->
-<div class="trust-strip">
-  <div class="trust-title">Powering experimentation pipelines for fast-moving engineering teams</div>
-  <div class="trust-logos">
-    <div class="trust-logo-item">◆ ACME DATA</div>
-    <div class="trust-logo-item">▲ VECTOR SCALE</div>
-    <div class="trust-logo-item">● CLOUDSTACK</div>
-    <div class="trust-logo-item">✦ SYNAPSE LABS</div>
-    <div class="trust-logo-item">◼ HYPERION</div>
-  </div>
-</div>
-
-<!-- Features Bento Grid -->
-<section class="features" id="platform">
+<section class="features" id="features">
   <div class="card">
     <div class="card-icon">⚡</div>
-    <h3>Sub-Millisecond Remote Evaluation</h3>
-    <p>Identity-bound multivariate flags evaluated in microseconds via Flagsmith's Node.js SDK with fallback guards.</p>
+    <h3>Remote Evaluation</h3>
+    <p>Evaluated per-identity via Flagsmith's Node.js SDK with multivariate bucketing.</p>
   </div>
   <div class="card">
     <div class="card-icon">📊</div>
-    <h3>Bayesian Statistics Engine</h3>
-    <p>Flagsmith analytical warehouse computes conversion lift, credible intervals, and continuous chance-to-win probabilities.</p>
+    <h3>Bayesian Statistics</h3>
+    <p>Flagsmith analytical warehouse computes conversion lift, credible intervals, and chance-to-win probability.</p>
   </div>
   <div class="card">
     <div class="card-icon">🎯</div>
-    <h3>Zero-Redeploy Rollout Governance</h3>
-    <p>Graduate winning variants dynamically via Flagsmith CLI or API scripts without touching server infrastructure.</p>
+    <h3>Zero-Redeploy Rollout</h3>
+    <p>Graduate winning variants directly from the Flagsmith dashboard or automated governance scripts.</p>
   </div>
 </section>
 
-<!-- Reviewer Quick Drawer (Bottom Right) -->
-<div class="reviewer-dock">
-  <div class="reviewer-panel" id="reviewer-panel">
-    <div class="reviewer-header">
-      <div class="reviewer-title">🛠️ Reviewer HUD (This Instance)</div>
-      <button class="btn-close-reviewer" onclick="toggleReviewer()">✕</button>
+<!-- Floating Inspector HUD for Judges -->
+<div class="inspector" id="inspector">
+  <div class="inspector-header" onclick="toggleInspector()">
+    <div class="inspector-title">🧪 Server Session HUD</div>
+    <span id="inspector-arrow">▼</span>
+  </div>
+  <div class="inspector-body" id="inspector-content">
+    <div class="row">
+      <span>Experiment:</span>
+      <span class="val">button_copy_test</span>
     </div>
-    <div class="reviewer-body">
-      <div class="row">
-        <span>Experiment:</span>
-        <span class="val">button_copy_test (#1457)</span>
+    <div class="row">
+      <span>Active Variant:</span>
+      <span class="badge-variant">${esc(variantKey)}</span>
+    </div>
+    <div class="row">
+      <span>User ID:</span>
+      <span class="val">${esc(userId.slice(0, 18))}…</span>
+    </div>
+    <div class="row">
+      <span>Reason:</span>
+      <span class="val" style="font-size: 0.72rem;">${esc(flagReason)}</span>
+    </div>
+
+    <!-- Live In-Memory Session Counters (starts at 0 on boot) -->
+    <div class="analytics-panel">
+      <div class="analytics-title">
+        <span>Current Instance Telemetry</span>
+        <span style="color: #94a3b8; font-weight: normal;">(session stats)</span>
       </div>
-      <div class="row">
-        <span>Your Variant:</span>
-        <span class="val" style="color:${isControl ? '#38bdf8' : '#fbbf24'};">${esc(variantKey)} (${esc(buttonText)})</span>
+      <div class="stat-label">
+        <span>Control ("Get Started")</span>
+        <span id="c-stat">${controlRate}% (${appStats.control.conversions}/${appStats.control.exposures})</span>
       </div>
-      <div class="row">
-        <span>Identity UUID:</span>
-        <span class="val">${esc(userId.slice(0, 16))}…</span>
-      </div>
-      <div class="row">
-        <span>Evaluation Reason:</span>
-        <span class="val" style="color: var(--accent);">${esc(flagReason)}</span>
+      <div class="stat-track">
+        <div class="stat-fill" id="c-bar" style="width: ${controlRate}%; background: #38bdf8;"></div>
       </div>
 
-      <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 0.4rem;">Instance Session Counters:</div>
-      <div style="background: #090d16; border: 1px solid var(--border); border-radius: 6px; padding: 0.6rem; display: flex; flex-direction: column; gap: 0.4rem;">
-        <div class="row">
-          <span>Control ("Get Started"):</span>
-          <span class="val" style="color:#38bdf8;">${controlRate}% (${appStats.control.conversions}/${appStats.control.exposures})</span>
-        </div>
-        <div class="row">
-          <span>Variant B ("Start Free Trial"):</span>
-          <span class="val" style="color:#fbbf24;">${variantRate}% (${appStats.variant_b.conversions}/${appStats.variant_b.exposures})</span>
-        </div>
+      <div class="stat-label">
+        <span>Variant B ("Start Free Trial")</span>
+        <span id="b-stat">${variantRate}% (${appStats.variant_b.conversions}/${appStats.variant_b.exposures})</span>
+      </div>
+      <div class="stat-track">
+        <div class="stat-fill" id="b-bar" style="width: ${variantRate}%; background: #f59e0b;"></div>
       </div>
 
-      <div style="display:flex; flex-direction:column; gap:0.5rem; margin-top:0.4rem;">
-        <a href="/api/reset-identity" class="btn-debug" style="justify-content:center; padding:0.45rem;">
-          🎲 Re-roll Identity (Get New Variant)
-        </a>
-        <a href="https://app.flagsmith.com/project/56827/environment/${esc(ENV_KEY)}/experiments/1457" target="_blank" class="btn-debug" style="justify-content:center; padding:0.45rem;">
-          Open Flagsmith Cloud Dashboard ↗
-        </a>
+      <div style="font-size: 0.72rem; color: #94a3b8; margin-top: 0.4rem; margin-bottom: 0.2rem;">Recent Real Events (this session):</div>
+      <div class="real-feed">
+        ${
+          realEventLog.length > 0
+            ? realEventLog.map(e => `<div class="feed-row"><span style="color:#38bdf8;">${esc(e.type)}</span><span style="color:#64748b;">${esc(e.id)}</span><span>${esc(e.time)}</span></div>`).join('')
+            : '<div style="color:#64748b; text-align:center;">No events recorded in this session yet</div>'
+        }
       </div>
+    </div>
+
+    <div class="inspector-actions">
+      <a href="/api/reset-identity" class="btn-judge">🎲 Reset Identity (New Cookie)</a>
+      ${
+        simulationEnabled
+          ? '<button class="btn-judge primary" onclick="simulateTraffic(20)">⚡ Simulate 20 Visits (Isolated)</button>'
+          : ''
+      }
+      <div id="sim-status"></div>
+      <a href="https://app.flagsmith.com/project/56827/environment/${esc(ENV_KEY)}/experiments/1457" target="_blank" class="btn-judge" style="font-size: 0.75rem; opacity: 0.85;">View Cloud Dashboard ↗</a>
     </div>
   </div>
-
-  <button class="btn-toggle-reviewer" onclick="toggleReviewer()">
-    <span>🛠️</span>
-    <span>Reviewer HUD</span>
-  </button>
 </div>
-
-<footer>
-  <p>
-    DataFlow Experimentation Platform • Built for <strong>Toggle Wars: The Flagsmith Experimentation Hackathon</strong> •
-    <a href="https://github.com/Abhishek-ias/DataFlow-Flagsmith-A-B-Experimentation" target="_blank">GitHub Repository</a> •
-    <a href="/health">Health API</a>
-  </p>
-</footer>
 
 <script>
   let isConverting = false;
-
-  function showToast(message) {
-    const toast = document.getElementById('toast');
-    const msg = document.getElementById('toast-msg');
-    msg.innerHTML = message;
-    toast.style.display = 'flex';
-    setTimeout(() => { toast.style.display = 'none'; }, 4000);
-  }
 
   async function executeConversion() {
     if (isConverting) return;
     isConverting = true;
 
     const btn = document.getElementById('cta-btn');
-    if (btn) {
-      btn.disabled = true;
-      btn.innerHTML = '<span>Recording conversion…</span>';
-    }
+    btn.disabled = true;
+    btn.textContent = 'Recording…';
 
     try {
+      // Identity and exposure are read securely from HTTP cookies on the server
       const res = await fetch('/api/convert', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
       });
       const data = await res.json();
       if (data.ok) {
-        if (btn) btn.style.display = 'none';
-        const hint = document.getElementById('cta-hint');
-        if (hint) hint.style.display = 'none';
+        btn.style.display = 'none';
+        document.getElementById('cta-hint').style.display = 'none';
         document.getElementById('final-success').style.display = 'flex';
-        showToast('Goal event <code>button_click</code> ingested by Flagsmith warehouse!');
       }
     } catch (err) {
       console.error('Conversion tracking error:', err);
-      if (btn) {
-        btn.disabled = false;
-        btn.innerHTML = '<span>Try Again</span>';
-      }
+      btn.disabled = false;
+      btn.textContent = 'Try Again';
       isConverting = false;
     }
   }
 
-  function toggleReviewer() {
-    const panel = document.getElementById('reviewer-panel');
-    const isVisible = panel.style.display === 'block';
-    panel.style.display = isVisible ? 'none' : 'block';
+  async function simulateTraffic(count) {
+    const status = document.getElementById('sim-status');
+    status.textContent = 'Running isolated simulation…';
+    try {
+      const res = await fetch('/api/simulate-batch', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ count }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        status.textContent = '✓ Sent ' + count + ' events (tagged is_simulated)';
+        setTimeout(() => { status.textContent = ''; }, 4000);
+      } else {
+        status.textContent = data.error || 'Failed';
+      }
+    } catch (err) {
+      status.textContent = 'Error simulating';
+    }
   }
 
-  function switchTab(tabId, btn) {
-    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
-    btn.classList.add('active');
-    document.getElementById('tab-' + tabId).classList.add('active');
+  function toggleInspector() {
+    const body = document.getElementById('inspector-content');
+    const arrow = document.getElementById('inspector-arrow');
+    if (body.style.display === 'none') {
+      body.style.display = 'flex';
+      arrow.textContent = '▼';
+    } else {
+      body.style.display = 'none';
+      arrow.textContent = '▲';
+    }
   }
 </script>
 

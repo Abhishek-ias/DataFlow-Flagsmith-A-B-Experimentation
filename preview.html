@@ -3,91 +3,56 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>DataFlow — Continuous Experimentation & Feature Flagging (Preview)</title>
+  <title>DataFlow — Real-Time A/B Experimentation Engine (Standalone Preview)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     
     :root {
-      --bg: #090d16;
-      --bg-card: #0f172a;
-      --bg-elevated: #1e293b;
-      --border: #1e293b;
-      --border-light: #334155;
-      --primary: #2563eb;
-      --primary-hover: #1d4ed8;
+      --bg: #07090e;
+      --card-bg: rgba(18, 24, 38, 0.65);
+      --border: rgba(255, 255, 255, 0.08);
+      --border-hover: rgba(168, 85, 247, 0.35);
+      --primary: #8b5cf6;
       --accent: #38bdf8;
-      --amber: #f59e0b;
-      --emerald: #10b981;
       --text: #f8fafc;
       --text-muted: #94a3b8;
-      --text-dim: #64748b;
     }
 
     body {
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-family: 'Plus Jakarta Sans', -apple-system, sans-serif;
       background: var(--bg);
       color: var(--text);
       min-height: 100vh;
       display: flex;
       flex-direction: column;
+      overflow-x: hidden;
       line-height: 1.5;
-      -webkit-font-smoothing: antialiased;
+    }
+
+    .mesh-glow {
+      position: absolute;
+      top: -200px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 1000px;
+      height: 550px;
+      background: radial-gradient(circle, rgba(139, 92, 246, 0.28) 0%, rgba(56, 189, 248, 0.15) 35%, transparent 70%);
+      filter: blur(100px);
+      z-index: 0;
+      pointer-events: none;
     }
 
     .bg-grid {
       position: absolute;
       inset: 0;
-      background-image: radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px);
-      background-size: 24px 24px;
-      mask-image: linear-gradient(to bottom, black 30%, transparent 95%);
+      background-image: radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px);
+      background-size: 28px 28px;
+      mask-image: linear-gradient(to bottom, black 30%, transparent 90%);
       z-index: 0;
       pointer-events: none;
-    }
-
-    .top-debug-bar {
-      background: #0f172a;
-      border-bottom: 1px solid #1e293b;
-      padding: 0.5rem 2rem;
-      font-size: 0.78rem;
-      color: var(--text-muted);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 0.75rem;
-      position: relative;
-      z-index: 60;
-    }
-    .debug-left {
-      display: flex;
-      align-items: center;
-      gap: 0.75rem;
-      flex-wrap: wrap;
-    }
-    .debug-tag {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.4rem;
-      padding: 0.2rem 0.6rem;
-      border-radius: 4px;
-      font-weight: 600;
-      font-size: 0.74rem;
-      background: rgba(56, 189, 248, 0.12);
-      border: 1px solid rgba(56, 189, 248, 0.3);
-      color: #38bdf8;
-    }
-    .btn-debug {
-      background: var(--bg-elevated);
-      border: 1px solid var(--border-light);
-      color: #f1f5f9;
-      padding: 0.25rem 0.65rem;
-      border-radius: 4px;
-      font-size: 0.74rem;
-      font-weight: 600;
-      cursor: pointer;
     }
 
     nav {
@@ -97,43 +62,33 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 0.9rem 2.5rem;
+      padding: 1.1rem 3.5rem;
       border-bottom: 1px solid var(--border);
-      background: rgba(9, 13, 22, 0.95);
-      backdrop-filter: blur(14px);
+      background: rgba(7, 9, 14, 0.75);
+      backdrop-filter: blur(16px);
     }
     .logo {
-      font-size: 1.15rem;
-      font-weight: 700;
+      font-size: 1.35rem;
+      font-weight: 800;
       display: flex;
       align-items: center;
-      gap: 0.55rem;
+      gap: 0.6rem;
       color: #fff;
-      text-decoration: none;
-      letter-spacing: -0.3px;
     }
     .logo-badge {
-      background: var(--primary);
-      width: 26px;
-      height: 26px;
-      border-radius: 6px;
+      background: linear-gradient(135deg, #a855f7, #38bdf8);
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
       display: grid;
       place-items: center;
-      font-size: 0.85rem;
-      font-weight: 700;
+      font-size: 0.9rem;
+      font-weight: 800;
       color: #fff;
+      box-shadow: 0 0 16px rgba(168, 85, 247, 0.4);
     }
-    .nav-links {
-      display: flex;
-      align-items: center;
-      gap: 2rem;
-    }
-    .nav-links a {
-      color: var(--text-muted);
-      text-decoration: none;
-      font-size: 0.86rem;
-      font-weight: 500;
-    }
+    .nav-links { display: flex; gap: 2rem; align-items: center; }
+    .nav-links a { color: var(--text-muted); text-decoration: none; font-size: 0.9rem; font-weight: 600; }
 
     .hero {
       position: relative;
@@ -142,45 +97,75 @@
       flex-direction: column;
       align-items: center;
       text-align: center;
-      padding: 4.5rem 1.5rem 3rem;
-      gap: 1.4rem;
+      padding: 5rem 1.5rem 3rem;
+      gap: 1.7rem;
     }
 
     .pill-announcement {
       display: inline-flex;
       align-items: center;
-      gap: 0.5rem;
-      background: var(--bg-card);
-      border: 1px solid var(--border-light);
+      gap: 0.6rem;
+      background: rgba(139, 92, 246, 0.1);
+      border: 1px solid rgba(139, 92, 246, 0.3);
       border-radius: 999px;
       padding: 0.35rem 1rem;
       font-size: 0.82rem;
       font-weight: 600;
-      color: var(--text-muted);
+      color: #c084fc;
     }
     .live-pulse {
       width: 7px;
       height: 7px;
       border-radius: 50%;
-      background: var(--emerald);
+      background: #22c55e;
+      box-shadow: 0 0 10px #22c55e;
     }
 
     h1 {
-      font-size: clamp(2.4rem, 5.2vw, 4rem);
+      font-size: clamp(2.8rem, 6vw, 4.5rem);
       font-weight: 800;
-      line-height: 1.15;
-      letter-spacing: -1.5px;
-      color: #f8fafc;
+      line-height: 1.1;
+      letter-spacing: -2px;
       max-width: 860px;
     }
-    .accent-gradient { color: var(--accent); }
+    .grad-text {
+      background: linear-gradient(135deg, #c084fc 0%, #38bdf8 50%, #34d399 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
 
     .sub {
-      font-size: 1.15rem;
+      font-size: 1.25rem;
       color: var(--text-muted);
-      max-width: 660px;
+      max-width: 620px;
       line-height: 1.6;
-      font-weight: 400;
+    }
+
+    /* Interactive Variant Switcher for Standalone Preview */
+    .variant-switcher {
+      display: flex;
+      gap: 0.6rem;
+      align-items: center;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid var(--border);
+      padding: 0.35rem 0.6rem;
+      border-radius: 999px;
+      font-size: 0.78rem;
+    }
+    .btn-switch {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-muted);
+      padding: 0.25rem 0.75rem;
+      border-radius: 999px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: all .2s;
+    }
+    .btn-switch.active {
+      background: #8b5cf6;
+      color: #fff;
+      border-color: #8b5cf6;
     }
 
     .cta-zone {
@@ -188,365 +173,247 @@
       flex-direction: column;
       align-items: center;
       gap: 0.85rem;
-      margin-top: 0.6rem;
-      width: 100%;
-      max-width: 480px;
+      margin-top: 0.5rem;
     }
     #cta-btn {
       position: relative;
-      width: 100%;
-      max-width: 340px;
-      padding: 1rem 2.2rem;
-      font-size: 1.12rem;
-      font-weight: 600;
-      border: 1px solid #3b82f6;
-      border-radius: 8px;
+      padding: 1.25rem 3.5rem;
+      font-size: 1.25rem;
+      font-weight: 800;
+      border: none;
+      border-radius: 14px;
       cursor: pointer;
-      background: var(--primary);
+      background: linear-gradient(135deg, #8b5cf6 0%, #6366f1 100%);
       color: #fff;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 0.5rem;
+      box-shadow: 0 0 40px rgba(139, 92, 246, 0.45);
+      transition: all .25s cubic-bezier(0.16, 1, 0.3, 1);
     }
-    #cta-btn:hover { background: var(--primary-hover); }
-
-    .micro-trust {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-wrap: wrap;
-      gap: 0.75rem;
-      font-size: 0.8rem;
-      color: var(--text-dim);
-    }
-    .trust-tag {
-      background: var(--bg-card);
-      padding: 0.2rem 0.55rem;
-      border-radius: 4px;
-      border: 1px solid var(--border);
-      color: var(--text-muted);
+    #cta-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 0 60px rgba(139, 92, 246, 0.7);
     }
 
-    #final-success {
-      display: none;
-      flex-direction: column;
-      align-items: center;
-      gap: 0.75rem;
-      background: rgba(16, 185, 129, 0.06);
-      border: 1px solid rgba(16, 185, 129, 0.3);
-      padding: 1.8rem 2.4rem;
-      border-radius: 10px;
-      width: 100%;
-      text-align: center;
-    }
-    .success-icon-badge {
-      width: 44px;
-      height: 44px;
-      border-radius: 8px;
-      background: rgba(16, 185, 129, 0.15);
-      border: 1px solid rgba(16, 185, 129, 0.35);
-      display: grid;
-      place-items: center;
-      font-size: 1.4rem;
-      color: #34d399;
-    }
-    .success-title { font-size: 1.2rem; font-weight: 700; color: #34d399; }
-    .success-sub { color: #cbd5e1; font-size: 0.88rem; line-height: 1.5; }
-
-    .console-window {
+    .dashboard-preview {
       position: relative;
       z-index: 10;
-      width: 100%;
-      max-width: 960px;
-      margin: 1.5rem auto 4.5rem;
-      background: #0f172a;
-      border: 1px solid var(--border-light);
-      border-radius: 12px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+      max-width: 980px;
+      width: 92%;
+      margin: 2.5rem auto 0;
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 18px;
+      box-shadow: 0 30px 80px rgba(0,0,0,0.7), 0 0 60px rgba(139, 92, 246, 0.15);
       overflow: hidden;
+      backdrop-filter: blur(20px);
     }
-    .console-titlebar {
-      background: #090d16;
+    .preview-header {
+      background: rgba(30, 41, 59, 0.5);
       border-bottom: 1px solid var(--border);
-      padding: 0.75rem 1.2rem;
+      padding: 0.75rem 1.25rem;
       display: flex;
-      justify-content: space-between;
       align-items: center;
-      font-size: 0.8rem;
+      gap: 0.6rem;
     }
-    .window-dots {
-      display: flex;
-      gap: 0.45rem;
-      align-items: center;
-    }
-    .dot { width: 10px; height: 10px; border-radius: 50%; }
-    .dot.red { background: #ef4444; }
-    .dot.yellow { background: #f59e0b; }
-    .dot.green { background: #10b981; }
+    .traffic-lights { display: flex; gap: 6px; }
+    .light { width: 10px; height: 10px; border-radius: 50%; }
+    .light.red { background: #ef4444; }
+    .light.yellow { background: #f59e0b; }
+    .light.green { background: #10b981; }
 
-    .console-body { padding: 1.5rem; }
-    .telemetry-grid {
+    .preview-body {
+      padding: 1.8rem;
       display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 1.2rem;
+      grid-template-columns: 2fr 1fr;
+      gap: 1.5rem;
     }
-    @media (max-width: 680px) {
-      .telemetry-grid { grid-template-columns: 1fr; }
-    }
-    .telemetry-arm {
-      background: #090d16;
+    .chart-box {
+      background: rgba(2, 6, 23, 0.45);
       border: 1px solid var(--border);
-      border-radius: 8px;
+      border-radius: 12px;
+      padding: 1.4rem;
+    }
+    .mock-bars {
+      display: flex;
+      align-items: flex-end;
+      gap: 1.2rem;
+      height: 120px;
+      padding-top: 1rem;
+      border-bottom: 1px dashed rgba(255,255,255,0.1);
+    }
+    .bar-col {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .bar {
+      width: 100%;
+      border-radius: 6px 6px 0 0;
+      transition: height .5s ease;
+    }
+    .bar.control { background: linear-gradient(to top, #0284c7, #38bdf8); height: 80px; }
+    .bar.variant { background: linear-gradient(to top, #d97706, #f59e0b); height: 65px; }
+    .bar-label { font-size: 0.72rem; color: #94a3b8; }
+
+    .feed-box {
+      background: rgba(2, 6, 23, 0.45);
+      border: 1px solid var(--border);
+      border-radius: 12px;
       padding: 1.2rem;
       display: flex;
       flex-direction: column;
-      gap: 0.6rem;
+      gap: 0.7rem;
     }
-    .arm-header { display: flex; justify-content: space-between; align-items: center; }
-    .arm-name { font-weight: 600; font-size: 0.88rem; }
-    .arm-stat-big { font-size: 1.9rem; font-weight: 700; font-family: 'JetBrains Mono', monospace; }
-    .progress-track {
-      height: 6px;
-      background: var(--border);
-      border-radius: 3px;
-      overflow: hidden;
-    }
-    .progress-fill { height: 100%; border-radius: 3px; }
-
-    .trust-strip {
-      text-align: center;
-      margin-bottom: 5rem;
-      padding: 0 1.5rem;
-    }
-    .trust-title {
-      font-size: 0.78rem;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 1px;
-      color: var(--text-dim);
-      margin-bottom: 1.5rem;
-    }
-    .trust-logos {
+    .feed-item {
       display: flex;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      padding: 0.5rem 0.6rem;
+      background: rgba(255,255,255,0.02);
+      border-radius: 6px;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.8);
+      backdrop-filter: blur(10px);
+      display: none;
+      align-items: center;
       justify-content: center;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 3rem;
-      opacity: 0.75;
+      z-index: 1000;
     }
-    .trust-logo-item {
-      font-size: 0.95rem;
-      font-weight: 700;
-      color: var(--text-muted);
-      display: flex;
-      align-items: center;
-      gap: 0.4rem;
-    }
-
-    .features {
+    .modal-box {
+      background: #0f172a;
+      border: 1px solid rgba(255,255,255,0.18);
+      border-radius: 20px;
+      padding: 2.4rem;
+      width: 90%;
+      max-width: 440px;
       position: relative;
-      z-index: 10;
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-      gap: 1.5rem;
-      max-width: 960px;
-      margin: 0 auto 5rem;
-      padding: 0 1.5rem;
+    }
+    .modal-close {
+      position: absolute;
+      top: 1.2rem;
+      right: 1.4rem;
+      background: none;
+      border: none;
+      color: #94a3b8;
+      font-size: 1.6rem;
+      cursor: pointer;
+    }
+    .btn-finish-signup {
       width: 100%;
-    }
-    .card {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
+      padding: 1rem;
+      background: linear-gradient(135deg, #8b5cf6, #6366f1);
+      border: none;
       border-radius: 10px;
-      padding: 1.8rem;
-    }
-    .card-icon {
-      width: 40px;
-      height: 40px;
-      border-radius: 8px;
-      display: grid;
-      place-items: center;
-      font-size: 1.3rem;
-      margin-bottom: 1rem;
-      background: var(--bg-elevated);
-      border: 1px solid var(--border-light);
-    }
-    .card h3 { font-size: 1.05rem; margin-bottom: 0.45rem; color: #fff; font-weight: 600; }
-    .card p { font-size: 0.88rem; color: var(--text-muted); line-height: 1.6; }
-
-    footer {
-      border-top: 1px solid var(--border);
-      padding: 2.5rem 1.5rem;
-      text-align: center;
-      font-size: 0.82rem;
-      color: var(--text-dim);
-      margin-top: auto;
-      background: var(--bg);
+      color: #fff;
+      font-size: 1.05rem;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 1rem;
     }
   </style>
 </head>
 <body>
 
+<div class="mesh-glow"></div>
 <div class="bg-grid"></div>
 
-<div class="top-debug-bar">
-  <div class="debug-left">
-    <span>🧪 <strong>Flagsmith Experimentation Active:</strong> <code>button_copy_test</code> (#1457)</span>
-    <span class="debug-tag" id="preview-tag">● Assigned: Control ("Get Started")</span>
-    <span>Split: 50% / 50%</span>
-  </div>
-  <div class="debug-right">
-    <button class="btn-debug" onclick="toggleArm()">🎲 Switch Variant</button>
-  </div>
-</div>
-
 <nav>
-  <a href="/" class="logo">
+  <div class="logo">
     <div class="logo-badge">◈</div>
-    <span>DataFlow</span>
-  </a>
+    DataFlow
+  </div>
   <div class="nav-links">
-    <a href="#platform">Platform</a>
-    <a href="#telemetry">Telemetry</a>
+    <a href="#">Standalone Preview</a>
   </div>
 </nav>
 
 <section class="hero">
   <div class="pill-announcement">
-    <span class="live-pulse"></span>
-    <span>ClickHouse Bayesian Telemetry Pipeline Live</span>
+    <span class="live-pulse"></span> Flagsmith A/B Experiment Live
   </div>
 
-  <h1>Ship features faster.<br>Prove impact with <span class="accent-gradient">empirical certainty</span>.</h1>
+  <h1>Turn raw events into <br><span class="grad-text">empirical growth</span></h1>
 
   <p class="sub">
-    DataFlow combines sub-millisecond multivariate feature flags, managed ClickHouse event analytics, and continuous Bayesian governance. Run production A/B tests with zero redeploys.
+    Connect your telemetry pipeline in minutes. Run Bayesian A/B tests, measure micro-to-macro conversions, and roll out winning features with zero redeploys.
   </p>
 
+  <div class="variant-switcher">
+    <span>Variant Preview Switcher:</span>
+    <button class="btn-switch active" onclick="switchVariant('control', 'Get Started')">Control</button>
+    <button class="btn-switch" onclick="switchVariant('variant_b', 'Start Free Trial')">Variant B</button>
+  </div>
+
   <div class="cta-zone">
-    <button id="cta-btn" onclick="executePreviewConversion()">
-      <span id="cta-text">Get Started</span>
-      <span style="font-size: 0.95rem; opacity: 0.85;">➔</span>
-    </button>
-
-    <div class="micro-trust" id="cta-hint">
-      <span class="trust-tag">Assigned Variant: <strong id="trust-text">Get Started</strong></span>
-      <span>•</span>
-      <span>1 Click = 1 Ingested <code>button_click</code> Event</span>
-    </div>
-
-    <div id="final-success">
-      <div class="success-icon-badge">✓</div>
-      <div class="success-title">Conversion Recorded</div>
-      <div class="success-sub">Goal event <code>button_click</code> ingested for preview identity.</div>
-      <button onclick="resetPreview()" style="margin-top:0.4rem; background:var(--bg-card); border:1px solid var(--border-light); color:#f1f5f9; padding:0.45rem 1.1rem; border-radius:6px; cursor:pointer;">
-        🔄 Test Again
-      </button>
-    </div>
+    <button id="cta-btn" onclick="openModal()">Get Started</button>
   </div>
-</section>
 
-<section class="console-window" id="telemetry">
-  <div class="console-titlebar">
-    <div class="window-dots">
-      <span class="dot red"></span>
-      <span class="dot yellow"></span>
-      <span class="dot green"></span>
-      <span style="color: var(--text-dim); margin-left: 0.5rem; font-family: 'JetBrains Mono', monospace;">dataflow.internal / experiments / button_copy_test</span>
+  <!-- Interactive Mockup -->
+  <div class="dashboard-preview">
+    <div class="preview-header">
+      <div class="traffic-lights">
+        <div class="light red"></div>
+        <div class="light yellow"></div>
+        <div class="light green"></div>
+      </div>
+      <div style="font-size: 0.75rem; color: #94a3b8; font-family: 'JetBrains Mono', monospace;">flagsmith://preview/demo</div>
     </div>
-  </div>
-  <div class="console-body">
-    <div class="telemetry-grid">
-      <div class="telemetry-arm" style="border-color: rgba(56, 189, 248, 0.4);">
-        <div class="arm-header">
-          <div class="arm-name" style="color: #38bdf8;">◈ Control ("Get Started")</div>
-          <span style="background:rgba(56,189,248,0.12); color:#38bdf8; font-size:0.72rem; padding:0.15rem 0.5rem; border-radius:4px; font-weight:600;">Baseline</span>
-        </div>
-        <div class="arm-stat-big" style="color: #38bdf8;">66.4%</div>
-        <div class="arm-stat-sub">71 conversions / 107 exposures</div>
-        <div class="progress-track">
-          <div class="progress-fill" style="width: 66.4%; background: #38bdf8;"></div>
+    <div class="preview-body">
+      <div class="chart-box">
+        <div style="font-size: 0.9rem; margin-bottom: 0.8rem; font-weight: 700; color: #cbd5e1;">Realistic Simulated Benchmark Model</div>
+        <div class="mock-bars">
+          <div class="bar-col">
+            <div class="bar control"></div>
+            <div class="bar-label">Control Target (10.5%)</div>
+          </div>
+          <div class="bar-col">
+            <div class="bar variant"></div>
+            <div class="bar-label">Variant B Target (14.2%)</div>
+          </div>
         </div>
       </div>
-      <div class="telemetry-arm">
-        <div class="arm-header">
-          <div class="arm-name" style="color: #fbbf24;">◈ Variant B ("Start Free Trial")</div>
-          <span style="background:rgba(245,158,11,0.12); color:#fbbf24; font-size:0.72rem; padding:0.15rem 0.5rem; border-radius:4px; font-weight:600;">Challenger</span>
-        </div>
-        <div class="arm-stat-big" style="color: #fbbf24;">59.6%</div>
-        <div class="arm-stat-sub">56 conversions / 94 exposures</div>
-        <div class="progress-track">
-          <div class="progress-fill" style="width: 59.6%; background: #fbbf24;"></div>
-        </div>
+      <div class="feed-box">
+        <div style="font-size: 0.82rem; font-weight: 700; color: #cbd5e1;">Event Tracking Architecture</div>
+        <div class="feed-item"><span style="color: #38bdf8;">exposure</span><span>registered via getExperimentFlag</span></div>
+        <div class="feed-item"><span style="color: #4ade80;">button_click</span><span>deduped occurrence metric</span></div>
+        <div class="feed-item"><span style="color: #c084fc;">warehouse</span><span>clickhouse event ingestion</span></div>
       </div>
     </div>
   </div>
 </section>
 
-<div class="trust-strip">
-  <div class="trust-title">Powering experimentation pipelines for fast-moving engineering teams</div>
-  <div class="trust-logos">
-    <div class="trust-logo-item">◆ ACME DATA</div>
-    <div class="trust-logo-item">▲ VECTOR SCALE</div>
-    <div class="trust-logo-item">● CLOUDSTACK</div>
-    <div class="trust-logo-item">✦ SYNAPSE LABS</div>
-    <div class="trust-logo-item">◼ HYPERION</div>
+<!-- Modal -->
+<div class="modal-overlay" id="modal">
+  <div class="modal-box">
+    <button class="modal-close" onclick="closeModal()">×</button>
+    <div style="font-size: 0.72rem; text-transform: uppercase; color: #38bdf8; font-weight: 700; margin-bottom: 0.4rem;">Funnel Step 2 of 2</div>
+    <h2 style="font-size: 1.4rem; margin-bottom: 0.4rem;">Complete Registration</h2>
+    <p style="font-size: 0.88rem; color: #94a3b8; margin-bottom: 1rem;">Testing macro-conversion tracking with full funnel telemetry.</p>
+    <button class="btn-finish-signup" onclick="finish()">Finish Registration ➔</button>
   </div>
 </div>
 
-<section class="features" id="platform">
-  <div class="card">
-    <div class="card-icon">⚡</div>
-    <h3>Sub-Millisecond Remote Evaluation</h3>
-    <p>Identity-bound multivariate flags evaluated in microseconds via Flagsmith's Node.js SDK with fallback guards.</p>
-  </div>
-  <div class="card">
-    <div class="card-icon">📊</div>
-    <h3>Bayesian Statistics Engine</h3>
-    <p>Flagsmith analytical warehouse computes conversion lift, credible intervals, and continuous chance-to-win probabilities.</p>
-  </div>
-  <div class="card">
-    <div class="card-icon">🎯</div>
-    <h3>Zero-Redeploy Rollout Governance</h3>
-    <p>Graduate winning variants dynamically via Flagsmith CLI or API scripts without touching server infrastructure.</p>
-  </div>
-</section>
-
-<footer>
-  <p>DataFlow Experimentation Platform • Built for Flagsmith Experimentation Hackathon</p>
-</footer>
-
 <script>
-  let arm = 'control';
-  function toggleArm() {
-    arm = arm === 'control' ? 'variant_b' : 'control';
-    const tag = document.getElementById('preview-tag');
-    const cta = document.getElementById('cta-text');
-    const trust = document.getElementById('trust-text');
-    if (arm === 'control') {
-      tag.textContent = '● Assigned: Control ("Get Started")';
-      tag.style.color = '#38bdf8';
-      cta.textContent = 'Get Started';
-      trust.textContent = 'Get Started';
-    } else {
-      tag.textContent = '● Assigned: Challenger ("Start Free Trial")';
-      tag.style.color = '#fbbf24';
-      cta.textContent = 'Start Free Trial';
-      trust.textContent = 'Start Free Trial';
-    }
+  let text = 'Get Started';
+  function switchVariant(v, t) {
+    text = t;
+    document.getElementById('cta-btn').textContent = t;
+    document.querySelectorAll('.btn-switch').forEach(b => b.classList.remove('active'));
+    event.target.classList.add('active');
   }
-
-  function executePreviewConversion() {
-    document.getElementById('cta-btn').style.display = 'none';
-    document.getElementById('cta-hint').style.display = 'none';
-    document.getElementById('final-success').style.display = 'flex';
-  }
-
-  function resetPreview() {
-    document.getElementById('cta-btn').style.display = 'flex';
-    document.getElementById('cta-hint').style.display = 'flex';
-    document.getElementById('final-success').style.display = 'none';
+  function openModal() { document.getElementById('modal').style.display = 'flex'; }
+  function closeModal() { document.getElementById('modal').style.display = 'none'; }
+  function finish() {
+    closeModal();
+    const btn = document.getElementById('cta-btn');
+    btn.textContent = '✓ Conversion Recorded!';
+    btn.style.background = '#22c55e';
   }
 </script>
 
