@@ -1,0 +1,18 @@
+{
+  "snapshot": "Snapshot 3 (Effective Subtraction Baseline)",
+  "phase": "Post-Migration Verification / Baseline Finalization",
+  "recorded_at_ist": "2026-11-28T02:45:00+05:30",
+  "dashboard_refresh_settled_at_ist": "2026-11-28T02:30:00+05:30",
+  "effective_subtraction_baseline": {
+    "control": { "exposures": 120, "conversions": 76 },
+    "variant_b": { "exposures": 94, "conversions": 56 },
+    "total_exposures": 214,
+    "total_conversions": 132
+  },
+  "accounting_breakdown": {
+    "phase_1_synthetic_benchmark": { "control": { "n": 107, "k": 71 }, "variant_b": { "n": 94, "k": 56 } },
+    "phase_2_runtime_test_window": { "control": { "n": 9, "k": 2 }, "variant_b": { "n": 0, "k": 0 } },
+    "amendment_2_developer_smoke_tests": { "control": { "n": 4, "k": 3 }, "variant_b": { "n": 0, "k": 0 } }
+  },
+  "subtraction_formula": "N_organic = N_cum - Effective_Baseline"
+}

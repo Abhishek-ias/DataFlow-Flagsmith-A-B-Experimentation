@@ -1,0 +1,24 @@
+{
+  "snapshot": "Snapshot 2",
+  "phase": "Conclusion of Phase 2 (85/15 Runtime Reallocation) / Start of Phase 5",
+  "recorded_at_ist": "2026-11-28T00:30:00+05:30",
+  "dashboard_refresh_settled_at_ist": "2026-11-28T00:25:00+05:30",
+  "cumulative_totals": {
+    "control": { "exposures": 116, "conversions": 73 },
+    "variant_b": { "exposures": 94, "conversions": 56 },
+    "total_exposures": 210,
+    "total_conversions": 129
+  },
+  "phase_2_net_window": {
+    "time_window": "27 Nov 21:41 IST to 28 Nov 00:30 IST",
+    "target_split": "85/15",
+    "net_control_exposures": 9,
+    "net_control_clicks": 2,
+    "net_variant_b_exposures": 0,
+    "net_variant_b_clicks": 0,
+    "composition": {
+      "internal_smoke_tests": { "exposures": 4, "clicks": 2 },
+      "external_early_visits": { "exposures": 5, "clicks": 0 }
+    }
+  }
+}

@@ -103,6 +103,15 @@ $$P(X = 0 \mid N = 9, p = 0.15) = (0.85)^9 \approx 0.2316 \quad (23.2\%)$$
    - **Absence of Allocation Bias:** The ~23-minute suspended interval affected both variants identically. While this explains the low visitor count ($N$) during the overnight window, it introduces zero statistical bias into the comparison. Phase 5 primary analysis counts organic visitors across the active operational window.
    - **Verification Smoke Tests & Amendment 2:** At 02:25 IST, developer verification checks were conducted on the new service to validate container routing, cookie persistence, and conversion deduplication (resulting in 4 Control exposures and 3 conversions in server memory). In accordance with Pre-Registration Amendment 2, these internal verification events are formally classified as developer smoke tests and excluded from the organic Phase 5 evaluation dataset.
 
+5. **Formal Pre-Registration Amendment Provenance Log:**
+   - **Original Pre-Registration:** Committed at **27 Nov 2026, 23:48 IST** (commit `a69ba87`), pre-registering the experiment hypothesis, metric `#1515`, and power analyses prior to real visitor collection.
+   - **Amendment 1 (Phase 5 Primary Designation):** Committed at **28 Nov 2026, 01:53 IST** (commit `e1e2268`), designating Phase 5 (50/50 balanced split commencing at 00:30 IST) as the primary analysis to prevent Simpson's paradox. Formally committed when the dashboard showed 0 Phase 5 visitors at its 01:45 IST refresh.
+   - **Amendment 2 (Developer Smoke Test Exclusion):** Committed at **28 Nov 2026, 02:45 IST** (commit `88516ee`), establishing the exclusion of the 4 developer verification exposures (3 clicks) from the organic dataset based purely on actor identity, fixing the effective subtraction baseline at 120/76/94/56.
+
+6. **Traffic Source Channels & Audience Composition Disclosures:**
+   - **Channel Attribution:** Links distributed across communities append explicit source query parameters (e.g., `?src=discord`, `?src=linkedin`, `?src=x`, `?src=colleague`) to enable post-hoc channel segmentation.
+   - **Audience Representativeness Disclosure:** Early visitors arriving from developer hackathon channels, university peer groups, and technical networks are disproportionately tech-savvy and familiar with experimentation tools. While this audience provides realistic web traffic for pipeline validation and statistical testing, their baseline conversion propensity may differ from broader enterprise SaaS buyers. All interim results are evaluated with this context.
+
 ---
 
 ## 5. Independent Bayesian Beta-Binomial Engine

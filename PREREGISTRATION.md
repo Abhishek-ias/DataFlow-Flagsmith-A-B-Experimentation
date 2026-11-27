@@ -38,13 +38,13 @@ $$n \approx \frac{(Z_{\alpha/2} + Z_{\beta})^2 \cdot [p_1(1-p_1) + p_2(1-p_2)]}{
 
 ### Horizon A: Full Scale Target (+20% Relative Lift)
 - Baseline $p_1 = 0.10$, Challenger $p_2 = 0.12$
-- $n \approx 7.849 \times \frac{0.10(0.90) + 0.12(0.88)}{(0.02)^2} \approx 3,838 \text{ per arm} \quad (\approx 7,680 \text{ total})$
+- $n \approx 7.849 \times \frac{0.10(0.90) + 0.12(0.88)}{(0.02)^2} \approx 3,838 \text{ per arm} \quad (\approx 7,676 \text{ total across both arms})$
 
 ### Horizon B: Hackathon Weekend Interim Checkpoint (+40% Detectable Lift)
-For a 4-day hackathon window without paid marketing, reaching 7,680 visitors is infeasible. We pre-declare an interim sensitivity threshold:
+For a 4-day hackathon window without paid marketing, reaching 7,676 visitors is infeasible. We pre-declare an interim sensitivity threshold:
 - Baseline $p_1 = 0.10$, Challenger $p_2 = 0.14$ (+40% relative lift):
-- $n \approx 7.849 \times \frac{0.10(0.90) + 0.14(0.86)}{(0.04)^2} \approx 1,032 \text{ per arm} \quad (\approx 2,064 \text{ total})$
-- **Sunday Submission Protocol (Nov 29, 8:00 PM IST):** The submission will be evaluated as an **interim descriptive checkpoint** on whatever real traffic has accumulated ($N \ge 150-300$), transparently reporting the current sample size, Bayesian posterior probabilities, and credible intervals.
+- $n \approx 7.849 \times \frac{0.10(0.90) + 0.14(0.86)}{(0.04)^2} \approx 1,032 \text{ per arm} \quad (\approx 2,064 \text{ total across both arms})$
+- **Sunday Submission Protocol (Nov 29, 8:00 PM IST):** The submission will be evaluated as an **interim descriptive checkpoint** on whatever real traffic has accumulated ($N \ge 150-300 \text{ total across both arms}$, roughly 75–150 per arm), transparently reporting the current sample size, Bayesian posterior probabilities, and credible intervals.
 
 ---
 
@@ -53,7 +53,7 @@ For a 4-day hackathon window without paid marketing, reaching 7,680 visitors is 
 Data collection will proceed until the interim checkpoint or full sample completion:
 1. **SRM Guardrail:** If Sample Ratio Mismatch check fails ($\chi^2$ test $p < 0.01$), collection is immediately halted to investigate tracking defects.
 2. **Rollout Decision Rule:** A variant will only be graduated to 100% production rollout if:
-   - Full power sample size is satisfied ($N \ge 2,060$ for interim horizon, $N \ge 7,680$ for long-term horizon).
+   - Full power sample size is satisfied ($N \ge 2,064 \text{ total across both arms}$ for interim horizon, $N \ge 7,676 \text{ total across both arms}$ for long-term horizon).
    - Flagsmith Bayesian posterior win probability $\ge 95\%$.
    - 95% Credible Interval lower bound is strictly positive ($CI_{\text{low}} > 0$).
    - A human engineer approves graduation via `npm run rollout`.

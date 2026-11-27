@@ -53,6 +53,7 @@ const flagsmith = new Flagsmith({
 const appStats = {
   control: { exposures: 0, conversions: 0 },
   variant_b: { exposures: 0, conversions: 0 },
+  sources: {},
 };
 
 // Circular buffer for real events only (max 5)
@@ -120,6 +121,8 @@ app.get('/', async (req, res) => {
   if (evaluationSuccess && isEnrolled) {
     if (!alreadyExposed) {
       appStats[variantKey].exposures++;
+      const sourceKey = String(req.query?.src || 'direct').replace(/[^a-z0-9_-]/gi, '').slice(0, 32) || 'direct';
+      appStats.sources[sourceKey] = (appStats.sources[sourceKey] || 0) + 1;
       logRealEvent('exposure', userId);
     }
     res.cookie('exposed', '1', COOKIE);

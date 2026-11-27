@@ -1,0 +1,30 @@
+{
+  "snapshot": "Snapshot 1",
+  "phase": "Phase 1 Pre-launch Synthetic A/A Benchmark",
+  "recorded_at_ist": "2026-11-27T21:20:00+05:30",
+  "dashboard_refresh_settled_at_ist": "2026-11-27T21:18:00+05:30",
+  "source": "simulate.js automated batch",
+  "exposures": {
+    "control": 107,
+    "variant_b": 94,
+    "total": 201
+  },
+  "conversions": {
+    "control": 71,
+    "variant_b": 56,
+    "total": 127
+  },
+  "rates": {
+    "control": 0.6636,
+    "variant_b": 0.5957
+  },
+  "flagsmith_cloud_bayesian_output": {
+    "lift": -0.1022,
+    "ci_low": -0.2956,
+    "ci_high": 0.0912,
+    "chance_to_win": {
+      "control": 0.85,
+      "variant_b": 0.15
+    }
+  }
+}
