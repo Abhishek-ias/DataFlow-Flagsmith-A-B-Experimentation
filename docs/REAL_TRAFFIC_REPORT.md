@@ -1,6 +1,6 @@
 # Real-Traffic Telemetry & Independent Bayesian Report
 
-**Evaluation Timestamp:** Fri, 27 Nov 2026 21:49:03 GMT  
+**Evaluation Timestamp:** Fri, 27 Nov 2026 21:56:47 GMT  
 **Analytical Framework:** Independent Beta-Binomial conjugate posterior simulation with dual-snapshot baseline subtraction  
 **Simpson's Paradox Guardrail:** Phase 5 (50/50 balanced allocation) is the **primary analysis**. Phase 2 (85/15 allocation) is partitioned and reported separately as historical context to avoid mixing differing time periods.
 
@@ -43,7 +43,7 @@
 
 ## 3. Independent Bayesian Inference (Phase 5 Primary Traffic)
 
-*Status: No organic Phase 5 visitors recorded yet (0 net visitors past Snapshot 2 and internal tests as of Fri, 27 Nov 2026 21:49:03 GMT). Empirical conversion rates and credible intervals will compute once organic visitor data accumulates.*
+*Status: No organic Phase 5 visitors recorded yet (0 net visitors past Snapshot 2 and internal tests as of Fri, 27 Nov 2026 21:56:47 GMT). Empirical conversion rates and credible intervals will compute once organic visitor data accumulates.*
 
 ---
 

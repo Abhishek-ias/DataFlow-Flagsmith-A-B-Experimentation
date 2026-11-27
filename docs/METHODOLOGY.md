@@ -112,6 +112,11 @@ $$P(X = 0 \mid N = 9, p = 0.15) = (0.85)^9 \approx 0.2316 \quad (23.2\%)$$
    - **Channel Attribution:** Links distributed across communities append explicit source query parameters (e.g., `?src=discord`, `?src=linkedin`, `?src=x`, `?src=colleague`) to enable post-hoc channel segmentation.
    - **Audience Representativeness Disclosure:** Early visitors arriving from developer hackathon channels, university peer groups, and technical networks are disproportionately tech-savvy and familiar with experimentation tools. While this audience provides realistic web traffic for pipeline validation and statistical testing, their baseline conversion propensity may differ from broader enterprise SaaS buyers. All interim results are evaluated with this context.
 
+7. **Baseline Allocation Concentration Explanation (13 Visits on Control):**
+   - **Observation:** Across the baseline accumulation window between Snapshot 1 and Snapshot 3, exactly 13 exposures were added (9 in Phase 2, 4 in Phase 4), all 13 of which landed on Control. Under random independent draws ($0.85^9 \times 0.5^4 \approx 1.4\%$), this appears skewed at first glance.
+   - **Methodological Cause:** This concentration occurred because developer smoke tests intentionally reused the same test session, browser environment, and identity across verification requests to validate cookie persistence, bot filtering, and conversion deduplication for a single assigned identity, rather than generating 13 independent random identities.
+   - **Absence of Evaluation Distortion:** Because the effective baseline (120 Control / 76 clicks, 94 Variant B / 56 clicks) is strictly subtracted from cumulative totals ($N_{\text{organic}} = N_{\text{cum}} - N_{\text{baseline}}$), these verification tests are entirely decoupled from organic Phase 5 evaluation and introduce zero bias into the primary comparison.
+
 ---
 
 ## 5. Independent Bayesian Beta-Binomial Engine
