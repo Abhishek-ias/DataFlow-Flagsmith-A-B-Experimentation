@@ -26,7 +26,7 @@ jobs:
       - name: Verify JavaScript syntax
         run: |
           node -c server.js
-          node -c demo.js
+          node -c scripts/demo.js
           node -c simulate.js
           node -c scripts/srm-check.js
           node -c scripts/auto-rollout.js

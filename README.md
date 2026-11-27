@@ -1,5 +1,7 @@
 # DataFlow — Flagsmith Experimentation Pipeline
 
+[![CI](https://github.com/Abhishek-ias/DataFlow-Flagsmith-A-B-Experimentation/actions/workflows/ci.yml/badge.svg)](https://github.com/Abhishek-ias/DataFlow-Flagsmith-A-B-Experimentation/actions/workflows/ci.yml)
+
 An A/B testing implementation built for **Toggle Wars: The Flagsmith Experimentation Hackathon (Track 01: Test Something Real)**. Testing multivariate feature flags, ClickHouse event telemetry, Sample Ratio Mismatch (SRM) diagnostics, and Bayesian statistical governance.
 
 ---
@@ -9,8 +11,7 @@ An A/B testing implementation built for **Toggle Wars: The Flagsmith Experimenta
 - **Live Application:** [https://dataflow-flagsmith-a-b-experimentation.onrender.com](https://dataflow-flagsmith-a-b-experimentation.onrender.com)
 - **Tested Component:** SaaS hero Call-to-Action (CTA) button copy: **Control** (`"Get Started"`) vs **Variant B** (`"Start Free Trial"`).
 - **Primary Metric:** `button_click` (Occurrence aggregation, Flagsmith Metric `#1515`).
-- **Result Summary:** Pipeline validated (A/A benchmark, $N=201$, 95% CI spanning zero). Phase 5 real traffic (50/50 balanced): 0 net primary visitors past Snapshot 2 as of 28 Nov 01:50 IST (dashboard refreshed 01:45 IST); interim and descriptive, accumulating toward Sunday checkpoint.
-- **Real Traffic Status (Phase 5 Primary, 50/50):** 0 visitors as of 28 Nov 01:50 IST (dashboard refreshed 01:45 IST). Control 0/0 clicks (0.0%) vs Variant B 0/0 clicks (0.0%). 95% credible interval for the difference: [-95.2%, +1851.4%]. Interim and descriptive.
+- **Result & Interim Real Traffic (Phase 5 Primary, 50/50):** Pipeline validated (A/A benchmark, $N=201$, 95% CI spanning zero). No Phase 5 visitors recorded yet (0 net visitors past Snapshot 2 as of 28 Nov 02:00 IST, dashboard refreshed 01:55 IST); interim and descriptive evaluation pending Sunday checkpoint.
   *(Phase 2 historical engineering context and internal smoke test details documented in [docs/METHODOLOGY.md](docs/METHODOLOGY.md)).*
 - **Demo Video:** [2-Minute Screen Walkthrough (Live App, Flagsmith Dashboard & Rollout Gate)](#demo-video)
 
@@ -42,7 +43,7 @@ In `simulate.js`, both arms were executed with the **exact same flat 60% convers
 - **Finding:** Because both arms had identical underlying probabilities, the observed spread was expected random variance. **An interval spanning zero is the expected outcome of an A/A run.** Note that Control's 85% posterior probability sounds more decisive than it is on such a small sample ($N=201$); without true underlying lift, it is simply random sampling variance.
 
 ### 2. Real-World Traffic: Phase 5 as Primary Analysis & Interim Checkpoint
-Real-world traffic is governed by [PREREGISTRATION.md](PREREGISTRATION.md) (with Amendment 1 committed at 01:53 IST, after the 00:30 switch but prior to examining Phase 5 results):
+Real-world traffic is governed by [PREREGISTRATION.md](PREREGISTRATION.md) (with Amendment 1 committed at 01:53 IST, when Phase 5 had 0 recorded visitors, so no outcome data could have influenced the analysis plan):
 - **Partitioning Principle (Simpson's Paradox Prevention):** During runtime reallocation testing (Phase 2), the split was temporarily set to 85/15, resulting in 9 Control and 0 Variant B exposures. If Phase 2 were pooled with subsequent 50/50 traffic, Control would span two time periods while Variant B spans only one — introducing classic Simpson's paradox. We therefore **designate Phase 5 (50/50 balanced traffic) as the primary analysis**, and report Phase 2 separately as historical runtime-testing context.
 - **Sensitivity & Baseline Assumptions:** Pre-registration planned for an assumed 10% baseline click rate (Horizon A: $\pm 20\%$ relative lift, $N \approx 7,680$; Horizon B: $\pm 40\%$ relative lift, $N \approx 2,064$). Because traffic accumulates naturally over a single weekend, Sunday's submission (Nov 29, 8:00 PM IST) will report an **interim descriptive evaluation** ($N \ge 150-300$), recomputing required sample sizes and credible intervals directly from the observed real baseline.
 
@@ -92,7 +93,7 @@ The following safeguards are implemented in `server.js`:
 
 ## Limitations and Next Steps
 
-1. **Detectable Effect Size:** At a $+40\%$ relative MDE (Horizon B), the experiment is powered to detect large copy shifts ($N \approx 2,064$). Detecting smaller effects (such as $+20\%$ or $\pm 10\%$) would require approximately 3,840 to 14,700 visitors per arm. At roughly 100 visitors per arm, only very large differences are detectable, so the interim result is descriptive and does not support a rollout decision.
+1. **Detectable Effect Size:** At a $+40\%$ relative MDE (Horizon B), the experiment is powered to detect large copy shifts ($N \approx 2,064$). Detecting smaller effects (such as $+20\%$ or $\pm 10\%$) would require approximately 3,840 to 14,700 visitors per arm.
 2. **Dynamic Allocation & Time-Partitioning:** Because allocation was adjusted from 50/50 to 85/15 during dynamic runtime testing (Phase 2) and subsequently restored to 50/50 for public traffic (Phase 5), pooling data across both periods would compare Control from two distinct periods against Variant B from one, creating conditions for Simpson's paradox. We strictly partition the analysis: Phase 5 is the primary analysis ($N_{\text{cum}} - N_{\text{Snapshot 2}}$), and Phase 2 is reported independently as runtime-reallocation engineering context in [docs/METHODOLOGY.md](docs/METHODOLOGY.md).
 3. **Interim Checkpoint Constraints:** The data submitted for Sunday's hackathon deadline represents an interim descriptive checkpoint ($N \ge 150-300$). At roughly 100 visitors per arm, only very large differences are detectable, so the interim result is descriptive and does not support a rollout decision. Final decision rules require accumulating the full pre-registered sample size.
 4. **Next Steps:**
@@ -110,7 +111,7 @@ The 2–3 minute video walkthrough demonstrates:
 2. **Flagsmith Cloud Dashboard:** Inspecting Experiment `#1457`, active 50/50 balanced rollout, and live ClickHouse metric telemetry.
 3. **Governed Rollout Engine:** Running `npm run rollout:dry-run` to demonstrate how the automated rollout engine prevents premature graduation when sample size is underpowered.
 
-*Walkthrough submitted directly with hackathon entry on the WeMakeDevs portal.*
+*Walkthrough video will be uploaded (unlisted YouTube/Loom) and linked directly here prior to final submission.*
 
 ---
 

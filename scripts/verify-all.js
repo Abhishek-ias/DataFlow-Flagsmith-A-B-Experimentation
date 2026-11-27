@@ -84,7 +84,7 @@ async function reverseEngineeringAudit() {
   // -------------------------------------------------------------
   console.log('\n--- TEST GROUP 4: Static Code Consistency Audit ---');
   const serverCode = fs.readFileSync(path.join(__dirname, '../server.js'), 'utf8');
-  const demoCode = fs.readFileSync(path.join(__dirname, '../demo.js'), 'utf8');
+  const demoCode = fs.readFileSync(path.join(__dirname, 'demo.js'), 'utf8');
   const simulateCode = fs.readFileSync(path.join(__dirname, '../simulate.js'), 'utf8');
 
   const metricName = 'button_click';

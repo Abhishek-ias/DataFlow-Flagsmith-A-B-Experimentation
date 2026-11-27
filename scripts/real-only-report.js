@@ -90,8 +90,11 @@ const PHASE_2_WINDOW = {
 
 /**
  * Perform Bayesian Beta-Binomial inference via Monte Carlo simulation
+ * Computes both relative lift (%) and absolute difference in percentage points (pp).
  */
 function computeBayesianPosterior(controlN, controlK, variantN, variantK, draws = 100000) {
+  const isPriorOnly = (controlN === 0 || variantN === 0);
+
   const priorAlpha = 1;
   const priorBeta = 1;
 
@@ -102,37 +105,52 @@ function computeBayesianPosterior(controlN, controlK, variantN, variantK, draws 
   const vBeta = priorBeta + (variantN - variantK);
 
   let variantWins = 0;
-  const lifts = new Float64Array(draws);
+  const relativeLifts = new Float64Array(draws);
+  const absoluteDiffs = new Float64Array(draws); // pv - pc in decimal
 
   for (let i = 0; i < draws; i++) {
     const pc = sampleBeta(cAlpha, cBeta);
     const pv = sampleBeta(vAlpha, vBeta);
 
     if (pv > pc) variantWins++;
-    lifts[i] = (pv - pc) / pc;
+    relativeLifts[i] = (pv - pc) / pc;
+    absoluteDiffs[i] = (pv - pc);
   }
 
-  lifts.sort();
+  relativeLifts.sort();
+  absoluteDiffs.sort();
 
-  const pLow = lifts[Math.floor(draws * 0.025)];
-  const pMedian = lifts[Math.floor(draws * 0.50)];
-  const pHigh = lifts[Math.floor(draws * 0.975)];
-  const pMean = lifts.reduce((sum, val) => sum + val, 0) / draws;
+  const relLow = relativeLifts[Math.floor(draws * 0.025)];
+  const relMedian = relativeLifts[Math.floor(draws * 0.50)];
+  const relHigh = relativeLifts[Math.floor(draws * 0.975)];
+  const relMean = relativeLifts.reduce((sum, val) => sum + val, 0) / draws;
+
+  const absLow = absoluteDiffs[Math.floor(draws * 0.025)];
+  const absMedian = absoluteDiffs[Math.floor(draws * 0.50)];
+  const absHigh = absoluteDiffs[Math.floor(draws * 0.975)];
+  const absMean = absoluteDiffs.reduce((sum, val) => sum + val, 0) / draws;
 
   return {
+    isPriorOnly,
     controlMean: cAlpha / (cAlpha + cBeta),
     variantMean: vAlpha / (vAlpha + vBeta),
-    empiricalControlRate: controlN > 0 ? controlK / controlN : 0,
-    empiricalVariantRate: variantN > 0 ? variantK / variantN : 0,
+    empiricalControlRate: controlN > 0 ? controlK / controlN : null,
+    empiricalVariantRate: variantN > 0 ? variantK / variantN : null,
     chanceToWin: {
-      variant_b: variantWins / draws,
-      control: 1.0 - (variantWins / draws),
+      variant_b: isPriorOnly ? 0.5 : variantWins / draws,
+      control: isPriorOnly ? 0.5 : 1.0 - (variantWins / draws),
     },
     relativeLift: {
-      mean: pMean,
-      median: pMedian,
-      ciLow95: pLow,
-      ciHigh95: pHigh,
+      mean: relMean,
+      median: relMedian,
+      ciLow95: relLow,
+      ciHigh95: relHigh,
+    },
+    absoluteDifference: {
+      mean: absMean,
+      median: absMedian,
+      ciLow95: absLow,
+      ciHigh95: absHigh,
     },
     draws,
   };
@@ -195,10 +213,31 @@ function generateRealOnlyReport(options = {}) {
     100000
   );
 
-  console.log(`   • Phase 5 Control Empirical CTR:   ${(bayesPhase5.empiricalControlRate * 100).toFixed(1)}% (${phase5Control.conversions}/${phase5Control.exposures})`);
-  console.log(`   • Phase 5 Variant B Empirical CTR: ${(bayesPhase5.empiricalVariantRate * 100).toFixed(1)}% (${phase5Variant.conversions}/${phase5Variant.exposures})`);
-  console.log(`   • 95% Credible Interval:           [${(bayesPhase5.relativeLift.ciLow95 * 100).toFixed(1)}%, +${(bayesPhase5.relativeLift.ciHigh95 * 100).toFixed(1)}%]`);
-  console.log(`   • Statistical Finding:             ${totalPhase5Exposures === 0 ? 'Phase 5 traffic freshly initiated; evaluating at Sunday checkpoint.' : 'Credible interval spans zero as expected on interim sample.'}\n`);
+  if (bayesPhase5.isPriorOnly) {
+    console.log('   • Status: No Phase 5 visitors recorded yet (0 net visitors past Snapshot 2).');
+    console.log('   • Inference: Empirical Bayesian rates and credible intervals will compute once visitor data arrives.\n');
+  } else {
+    console.log(`   • Phase 5 Control Empirical CTR:   ${(bayesPhase5.empiricalControlRate * 100).toFixed(1)}% (${phase5Control.conversions}/${phase5Control.exposures})`);
+    console.log(`   • Phase 5 Variant B Empirical CTR: ${(bayesPhase5.empiricalVariantRate * 100).toFixed(1)}% (${phase5Variant.conversions}/${phase5Variant.exposures})`);
+    console.log(`   • Absolute Difference (B - A):     ${(bayesPhase5.absoluteDifference.mean * 100).toFixed(1)} pp [${(bayesPhase5.absoluteDifference.ciLow95 * 100).toFixed(1)} pp, +${(bayesPhase5.absoluteDifference.ciHigh95 * 100).toFixed(1)} pp] (95% CI)`);
+    console.log(`   • Relative Lift:                   ${(bayesPhase5.relativeLift.mean * 100).toFixed(1)}% [${(bayesPhase5.relativeLift.ciLow95 * 100).toFixed(1)}%, +${(bayesPhase5.relativeLift.ciHigh95 * 100).toFixed(1)}%] (95% CI)`);
+    console.log(`   • Statistical Finding:             Credible interval spans zero as expected on interim sample.\n`);
+  }
+
+  // Section 3 Markdown
+  let section3Md;
+  if (bayesPhase5.isPriorOnly) {
+    section3Md = `*Status: No Phase 5 visitors recorded yet (0 net visitors past Snapshot 2 as of ${new Date().toUTCString()}). Empirical conversion rates and credible intervals will compute once visitor data accumulates.*`;
+  } else {
+    section3Md = `*Prior Specification: Uniform flat prior $Beta(1, 1)$.*
+
+- **Phase 5 Empirical Rates:**
+  - Control: **${(bayesPhase5.empiricalControlRate * 100).toFixed(1)}%** (${phase5Control.conversions}/${phase5Control.exposures})
+  - Variant B: **${(bayesPhase5.empiricalVariantRate * 100).toFixed(1)}%** (${phase5Variant.conversions}/${phase5Variant.exposures})
+- **Absolute Difference ($p_b - p_c$):** **${(bayesPhase5.absoluteDifference.mean * 100).toFixed(1)} pp** (95% Credible Interval: \`[${(bayesPhase5.absoluteDifference.ciLow95 * 100).toFixed(1)} pp, +${(bayesPhase5.absoluteDifference.ciHigh95 * 100).toFixed(1)} pp]\`)
+- **Relative Lift ($p_b / p_c - 1$):** \`${(bayesPhase5.relativeLift.mean * 100).toFixed(1)}%\` (95% Credible Interval: \`[${(bayesPhase5.relativeLift.ciLow95 * 100).toFixed(1)}%, +${(bayesPhase5.relativeLift.ciHigh95 * 100).toFixed(1)}%]\`)
+- **Win Probability ($P(p_b > p_c)$):** **${(bayesPhase5.chanceToWin.variant_b * 100).toFixed(1)}%**`;
+  }
 
   // Generate Markdown Report
   const reportMd = `# Real-Traffic Telemetry & Independent Bayesian Report
@@ -243,13 +282,7 @@ function generateRealOnlyReport(options = {}) {
 
 ## 3. Independent Bayesian Inference (Phase 5 Primary Traffic)
 
-*Prior Specification: Uniform flat prior $Beta(1, 1)$.*
-
-- **Phase 5 Empirical Rates:**
-  - Control: **${(bayesPhase5.empiricalControlRate * 100).toFixed(1)}%** (${phase5Control.conversions}/${phase5Control.exposures})
-  - Variant B: **${(bayesPhase5.empiricalVariantRate * 100).toFixed(1)}%** (${phase5Variant.conversions}/${phase5Variant.exposures})
-- **Posterior Relative Lift (Mean):** \`${(bayesPhase5.relativeLift.mean * 100).toFixed(1)}%\`
-- **95% Credible Interval:** \`[${(bayesPhase5.relativeLift.ciLow95 * 100).toFixed(1)}%, +${(bayesPhase5.relativeLift.ciHigh95 * 100).toFixed(1)}%]\`
+${section3Md}
 
 ---
 

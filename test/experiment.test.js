@@ -60,9 +60,14 @@ async function runTestSuite() {
   assert.strictEqual(SNAPSHOT_2.variant_b.exposures, 94, 'Snapshot 2 Variant B exposures must be 94');
   
   const testPosterior = computeBayesianPosterior(10, 2, 10, 4, 1000);
+  assert.strictEqual(testPosterior.isPriorOnly, false, 'Sample with exposures is not prior only');
   assert(testPosterior.relativeLift.ciLow95 < testPosterior.relativeLift.ciHigh95, 'Credible interval bounds must be ordered');
+  assert(testPosterior.absoluteDifference.ciLow95 < testPosterior.absoluteDifference.ciHigh95, 'Absolute difference bounds must be ordered');
   assert(testPosterior.chanceToWin.variant_b > 0 && testPosterior.chanceToWin.variant_b < 1, 'Win probability must be between 0 and 1');
-  console.log('  ✓ Dual baseline snapshots and Monte Carlo Bayesian sampler validated.\n');
+  
+  const priorOnlyTest = computeBayesianPosterior(0, 0, 0, 0, 100);
+  assert.strictEqual(priorOnlyTest.isPriorOnly, true, 'Zero exposures must be flagged as prior only');
+  console.log('  ✓ Dual baseline snapshots, absolute/relative samplers, and N=0 prior guards validated.\n');
 
   // Clean shutdown
   await flagsmith.close();
