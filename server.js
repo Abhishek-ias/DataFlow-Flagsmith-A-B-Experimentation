@@ -17,7 +17,7 @@ app.use(express.json());
 
 // ── Security & Formatting Helpers ────────────────────────────────────────────
 const UID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const BOT_UA_RE = /bot|googlebot|crawler|spider|robot|crawling|headless/i;
+const BOT_UA_RE = /bot|googlebot|crawler|spider|robot|crawling|headless|whatsapp|facebookexternalhit|slack|preview|curl|wget|python|urllib|axios|fetch/i;
 const isBot = (ua) => BOT_UA_RE.test(ua || '');
 
 const COOKIE = {

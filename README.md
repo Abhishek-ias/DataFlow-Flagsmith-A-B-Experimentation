@@ -35,12 +35,9 @@ npm run server      # Start web app locally at http://localhost:3000
 
 ### 1. Primary Real-Traffic Interim Results (Phase 5)
 
-Real-world traffic is governed by [PREREGISTRATION.md](PREREGISTRATION.md) (with pre-declared amendments committed prior to examining outcome data; detailed provenance in [docs/METHODOLOGY.md](docs/METHODOLOGY.md)):
-- **Partitioning Principle (Simpson's Paradox Prevention):** During runtime reallocation testing (Phase 2), the split was temporarily set to 85/15, resulting in 9 Control and 0 Variant B exposures. If Phase 2 were pooled with subsequent 50/50 traffic, Control would span two time periods while Variant B spans only one — introducing classic Simpson's paradox. We therefore **designate Phase 5 (50/50 balanced traffic) as the primary analysis**, and report Phase 2 separately as historical runtime-testing context.
-- **Sensitivity & Baseline Assumptions:** Pre-registration planned for an assumed 10% baseline click rate:
-  - **Horizon A:** $\pm 20\%$ relative lift, 3,838 per arm (7,676 total across both arms).
-  - **Horizon B:** $\pm 40\%$ relative lift, 1,032 per arm (2,064 total across both arms).
-  Because traffic accumulates naturally over a single weekend, Sunday's submission (Nov 29, 8:00 PM IST) will report an **interim descriptive evaluation** ($N \ge 150-300 \text{ total}$, roughly 75–150 per arm), recomputing required sample sizes and credible intervals directly from the observed real baseline.
+Real-world traffic is governed by [PREREGISTRATION.md](PREREGISTRATION.md) (with formal amendments committed prior to examining outcome data):
+- **Partitioning Principle:** Phase 5 (50/50 balanced traffic) is designated as the **primary analysis**. Earlier runtime testing (Phase 2 at 85/15) is partitioned separately to prevent Simpson's paradox (full mathematical proof in [docs/METHODOLOGY.md](docs/METHODOLOGY.md)).
+- **Interim Sensitivity:** Pre-registration planned for an assumed 10% baseline click rate (Horizon A: $\pm 20\%$ relative lift, 3,838 per arm / 7,676 total; Horizon B: $\pm 40\%$ relative lift, 1,032 per arm / 2,064 total). Sunday's submission (Nov 29, 8:00 PM IST) reports an **interim descriptive evaluation** ($N \ge 150-300 \text{ total}$, roughly 75–150 per arm) on organic weekend traffic.
 
 #### Baseline Subtraction Arithmetic
 Because Flagsmith Cloud displays cumulative pooled totals in its dashboard, organic Phase 5 visitors are calculated via baseline subtraction of Snapshot 3:
@@ -61,7 +58,10 @@ $$\text{Variant B Visitors} = N_{b, \text{cum}} - 94, \quad \text{Variant B Clic
 *Evaluation Timestamp: Pending Sunday, 29 Nov 2026 interim evaluation checkpoint.*  
 *Detailed Bayesian posterior derivations and absolute difference ($\Delta p$) intervals available in [docs/REAL_TRAFFIC_REPORT.md](docs/REAL_TRAFFIC_REPORT.md).*
 
-<!-- Figure 2: Real-traffic dashboard screenshot will be captured and embedded here during Sunday afternoon checkpoint. -->
+<!-- 
+Figure 2: Real-traffic dashboard screenshot will be captured and embedded here during Sunday afternoon checkpoint.
+Caption note: The Flagsmith Cloud dashboard displays cumulative pooled totals (N_cum = 214 baseline + N_Phase 5), whereas this table and docs/REAL_TRAFFIC_REPORT.md strictly isolate organic Phase 5 traffic by subtracting the 214 baseline exposures.
+-->
 
 ### 2. Summary of Experimentation Phases
 
@@ -91,7 +91,7 @@ In `simulate.js`, both arms were executed with the **exact same flat 60% convers
 
 Automated rollout scripts should prevent premature action. Our governance engine (`scripts/auto-rollout.js`) enforces three conditions before graduation:
 
-1. **Sample Size Gate:** Requires total exposures to satisfy the pre-registered threshold ($N \ge 2,064$ for Horizon B). Because the weekend hackathon operates as an interim descriptive checkpoint, the rollout gate will not prematurely trigger by Sunday.
+1. **Sample Size Gate:** Requires total exposures to satisfy the pre-registered threshold ($N \ge 2{,}064 \text{ total across both arms}$ for Horizon B). The rollout engine evaluates strictly organic Phase 5 traffic (subtracting the 214 baseline exposures), so it will not prematurely trigger by Sunday.
 2. **Statistical Significance Gate:** Requires Flagsmith Bayesian win probability $\ge 95\%$ with a strictly positive Credible Interval ($CI_{\text{low}} > 0$).
 3. **Human Approval Gate:** Prompts the engineer for interactive sign-off before patching the live rollout.
 
