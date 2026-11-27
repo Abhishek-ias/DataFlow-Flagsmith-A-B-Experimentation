@@ -1,187 +1,154 @@
-# ◈ DataFlow — Flagsmith Experimentation Audit & Pipeline
+# DataFlow — Flagsmith Experimentation Pipeline
 
-> **Toggle Wars Hackathon Submission** · Track 01: Test Something Real  
-> *An empirical A/B test powered by Flagsmith multivariate flags, ClickHouse warehouse event ingestion, and Bayesian statistical governance.*
+An empirical A/B test implementation for **Toggle Wars: The Flagsmith Experimentation Hackathon (Track 01: Test Something Real)**. Testing multivariate feature flags, ClickHouse event telemetry, and Bayesian statistical governance.
 
 ---
 
-## ⚡ Judge in 60 Seconds
+## Judge in 60 Seconds
 
-- **Live Repository:** [github.com/ajshahapur9999/flagsmith-ab-experiment](https://github.com/ajshahapur9999/flagsmith-ab-experiment) *(or run locally via `npm run server`)*
-- **What We Tested:** SaaS hero Call-To-Action (CTA) button copy:
-  - **Control:** `"Get Started"` (Baseline)
-  - **Variant B:** `"Start Free Trial"` (Challenger)
-- **Primary Metric:** `button_click` (Occurrence aggregation)
-- **Secondary Metric:** `signup_completed` (Two-step macro-conversion funnel)
-- **Sample Ratio Mismatch (SRM):** $\chi^2 = 0.8408, p = 0.3592$ (**PASSED** — no bucketing or caching skew)
-- **Key Finding:** In our benchmark evaluation of 201 unique visitors (107 Control vs 94 Variant B), Control achieved a 66.4% conversion rate vs 59.6% for Variant B. Flagsmith's Bayesian model calculated an **85% probability that Control is the superior arm**, with a 95% Credible Interval of `[-29.6%, +9.1%]`.
-- **Governed Action:** Because the 95% Credible Interval spans zero, **Flagsmith prevented an early false-positive rollout**. Automated rollout remains gated until the pre-declared sample size and $\ge 95\%$ confidence threshold are satisfied.
-
-### Flagsmith Experiment Dashboard (Cloud Instance)
+- **Live Application:** [Deploy to Render / Railway / Fly in 1-Click](#deployment-guide) or run locally via `npm run server`
+- **What We Tested:** SaaS hero CTA copy: **Control** (`"Get Started"`) vs. **Variant B** (`"Start Free Trial"`).
+- **Primary Metric:** `button_click` (Occurrence aggregation, Flagsmith Metric `#1515`).
+- **Pipeline Validation Result ($N=201$):** Control achieved a 66.4% click rate vs 59.6% for Variant B. Flagsmith's Bayesian engine reported an 85% posterior probability favoring Control, with a 95% Credible Interval of `[-29.6%, +9.1%]`.
+- **Governed Decision:** Because the credible interval spans zero, the true effect is indistinguishable from variance. The automated governance script safely **blocked premature rollout**, proving the pipeline prevents false positives.
+- **Pre-Registration Plan:** Formally committed in [PREREGISTRATION.md](PREREGISTRATION.md) prior to production data collection.
 
 <div align="center">
-  <img src="docs/screenshots/dashboard-overview.png" alt="Flagsmith Experiment Overview" width="850" />
-  <p><em>Figure 1: Flagsmith Cloud experiment dashboard showing 201 enrolled identities, active rollout, and Bayesian recommendation.</em></p>
-  <br>
-  <img src="docs/screenshots/dashboard-analysis.png" alt="Flagsmith Bayesian Analysis" width="850" />
-  <p><em>Figure 2: Credible Interval spanning zero [-29.6%, +9.1%] with hour-by-hour event bucket time-series.</em></p>
+  <img src="docs/screenshots/dashboard-overview.png" alt="Flagsmith Cloud Experiment Dashboard" width="850" />
+  <p><em>Figure 1: Flagsmith Cloud experiment dashboard showing 201 enrolled identities, active rollout, and Bayesian analysis.</em></p>
 </div>
 
+### Quick Run Commands
+```bash
+npm install     # Install dependencies
+npm test        # Run assignment determinism, SRM math, and fail-safe tests
+npm run server  # Start web app at http://localhost:3000
+```
+
 ---
 
-## 🔬 Pre-Declared Experimental Design
+## Traffic Disclosure & Methodology
 
-To ensure scientific rigor and prevent p-hacking or premature termination, the experiment parameters were defined prior to traffic generation:
+To maintain complete scientific integrity, this project separates synthetic pipeline validation from real-traffic evaluation:
 
-| Parameter | Specification | Scientific Rationale |
+1. **Synthetic Pipeline Validation ($N=201$):** Prior to public traffic collection, an initial benchmark run of 201 visitors was conducted via `simulate.js` to verify that Flagsmith's managed ClickHouse warehouse, identity exposure join, and Bayesian statistical engine operated correctly end-to-end.
+2. **Production Pre-Registration ($N=7,680$):** Real-world traffic collection is governed by our formal plan in [PREREGISTRATION.md](PREREGISTRATION.md).
+
+> **Statistical Note:** We combine frequentist power calculations ($\alpha=0.05, 1-\beta=0.80$) for upfront sample size determination with Bayesian posterior modeling in Flagsmith for live decision analysis.
+
+---
+
+## Experiment Design & Timeline
+
+```
+Timeline:
+[Phase 1: 50/50 Allocation] ➔ 201 exposures collected (107 Control / 94 Variant B) ➔ Validated with SRM Check
+[Phase 2: 85/15 Reallocation] ➔ Tested dynamic runtime rollout via Flagsmith API without redeployment
+[Phase 3: Production Governance] ➔ Pre-registered MDE & sample size targets committed in PREREGISTRATION.md
+```
+
+### Clarification on "85%":
+- **Bayesian Posterior Probability (85%):** The statistical probability that Control is the superior arm, derived from the observed conversion data (66.4% vs 59.6% across ~100 users per arm).
+- **Traffic Allocation (85/15):** A subsequent rollout configuration applied via the Flagsmith API to demonstrate dynamic traffic redistribution without code changes. These two numbers are coincidental.
+
+### Pre-Registration Summary
+
+| Parameter | Specification | Source |
 |---|---|---|
-| **Hypothesis** | Action-oriented copy (*"Start Free Trial"*) will yield a relative conversion lift $\ge +20\%$ over baseline (*"Get Started"*). | Value-proposition clarity reduces psychological friction for new evaluators. |
-| **Primary Metric** | `button_click` (Occurrence) | Isolates initial interaction intent at the top of the funnel. |
-| **Secondary Metric** | `signup_completed` (Occurrence) | Guardrail metric: ensures higher click-through does not dilute lead quality. |
-| **Target Split** | 50% Control / 50% Variant B | Maximizes statistical power for a two-arm test. *(Note: 85/15 was tested to verify dynamic multivariate reallocation without redeploy).* |
-| **Minimum Detectable Effect (MDE)** | +20% Relative Lift | Practical business threshold justifying permanent copy graduation. |
-| **Statistical Model** | Bayesian Beta-Binomial Conjugate | Directly computes posterior probability of being best, avoiding p-value misinterpretations. |
-| **Power & Sample Size** | $\sim 2,500$ visitors per arm | Required sample size for 80% power at $\alpha=0.05$ assuming a realistic 10% baseline CTR. |
+| **Hypothesis** | Variant B (*"Start Free Trial"*) increases CTR by at least +20% relative lift over Control (*"Get Started"*). | [PREREGISTRATION.md](PREREGISTRATION.md) |
+| **Primary Metric** | `button_click` (Occurrence) | Metric ID `#1515` |
+| **Secondary Metric** | `signup_completed` | Application funnel guardrail |
+| **Target Allocation** | 50% Control / 50% Variant B | Balanced for maximum statistical power |
+| **Sample Size ($N$)** | $\approx 3,840$ visitors per arm ($\approx 7,680$ total) | Standard two-proportion formula ($p_1=0.10, p_2=0.12$) |
+| **Win Criterion** | Posterior Probability $\ge 95\%$ AND $CI_{\text{low}} > 0$ | Bayesian Credible Interval must clear zero |
 
 ---
 
-## 🛡️ Sample Ratio Mismatch (SRM) Diagnostic
+## Sample Ratio Mismatch (SRM) Validation
 
-A Sample Ratio Mismatch indicates that the observed allocation of traffic differs from the expected split, typically caused by CDN caching bugs, bot-traffic filtering asymmetries, or redirect race conditions.
+A Sample Ratio Mismatch occurs when observed variant counts deviate significantly from the expected allocation, signaling potential upstream caching, bot-filtering skew, or bucketing defects.
 
 We implement a Pearson's Chi-Square Goodness-of-Fit test (`scripts/srm-check.js`) with 1 degree of freedom:
 
 $$\chi^2 = \sum \frac{(O_i - E_i)^2}{E_i}$$
 
 ```
-Evaluating Benchmark Run (Target Split 50/50):
+Evaluating Phase 1 Baseline (Target Split 50/50):
   • Observed Control:   107 (Expected: 100.5)
   • Observed Variant B:  94 (Expected: 100.5)
   • Chi-Square Stat:    0.8408
-  • p-value:            0.3592 (Threshold: p < 0.01)
-  ✅ RESULT: No SRM detected. The sample ratio is statistically valid.
+  • p-value:            0.3592 (Significance threshold: p < 0.01)
+  Result: PASSED. Observed counts are statistically consistent with a 50/50 binomial draw.
 ```
 
-Run the SRM check at any time:
+Run the diagnostic locally:
 ```bash
 npm run srm
 ```
 
 ---
 
-## 🔒 Code Hardening & Production Safeguards
+## Code Hardening & Security Safeguards
 
-Rather than claiming unverified "production-readiness", here is what was **empirically implemented and verified**:
+The following safeguards were implemented and verified in `server.js`:
 
-1. **Anti-Caching Headers:** Every HTTP response sets `Cache-Control: no-store, no-cache, must-revalidate, private` to prevent proxies, CDNs, or browsers from caching variant assignments across distinct visitors.
-2. **Cookie-Bound Identity (Zero Trust Client):** Client requests cannot supply arbitrary `userId` parameters to `/api/convert`. The server reads and validates the HTTP-only `uid` cookie.
-3. **Conversion Deduplication:** Repeat clicks from the same identity session are deduplicated in memory, ensuring occurrence metrics reflect unique user actions.
-4. **Fail-Safe Fallback:** If Flagsmith Cloud is temporarily unreachable, the SDK gracefully defaults to `control` without throwing fatal 500 errors or interrupting the user.
-5. **Segregated Telemetry:** Simulated traffic uses tagged identifiers (`sim_*`) and explicit traits (`{ is_simulated: true }`) to prevent synthetic tests from corrupting genuine user metrics.
-6. **Rate Limiting:** Sliding-window rate limiters protect `/api/convert` and `/api/signup` from automated spam.
+1. **Anti-Caching Headers:** All responses send `Cache-Control: no-store, no-cache, must-revalidate, private` to prevent proxies, CDNs, or browser caches from serving cached variant HTML to new visitors.
+2. **Zero-Trust Identity Validation:** The conversion endpoint (`/api/convert`) rejects client-supplied user IDs. It strictly reads the HTTP-only `uid` cookie and validates it against a strict UUID regex (`/^[0-9a-f-]{36}$/i`).
+3. **Conversion Deduplication:** Repeat clicks from the same cookie session are deduplicated, ensuring occurrence metrics reflect unique visitors.
+4. **Fail-Safe Fallback:** If Flagsmith Cloud is unreachable, the application falls back to Control and flags `exposed=0`, preventing downstream orphaned conversions.
+5. **Clean Process Termination:** Handles both `SIGINT` and `SIGTERM` signals, ensuring buffered telemetry is flushed to the warehouse before container termination.
+6. **Local Demo Isolation:** Judges running locally can set `DEMO_MODE=true` in `.env` to test the application locally without sending synthetic traffic to the live production experiment.
 
 ---
 
-## 🤖 Governed Rollout Engine (`scripts/auto-rollout.js`)
+## Governed Rollout Engine
 
-Hackathon guidelines emphasize that automation is most valuable where it **safely stops to consult a human**. Our automated graduation script enforces three distinct gates:
+Automated rollout pipelines must guard against premature action. Our governance engine (`scripts/auto-rollout.js`) blocks graduation until three pre-declared conditions are satisfied:
 
-1. **Sample Size Gate:** Enforces $N \ge 200$ before rollout can be evaluated.
-2. **Statistical Significance Gate:** Requires Flagsmith Bayesian win probability $\ge 95\%$.
-3. **Human Approval Gate:** Prompts the engineer interactively:
+1. **Sample Size Gate:** Requires total exposures to reach the pre-registered threshold ($N \ge 7,680$).
+2. **Statistical Significance Gate:** Requires Flagsmith Bayesian win probability $\ge 95\%$ with a strictly positive Credible Interval ($CI_{\text{low}} > 0$).
+3. **Human Approval Gate:** Prompts the engineer for interactive sign-off before patching the live rollout.
 
 ```bash
-# Test with zero mutations:
+# Run in safe dry-run mode (zero mutations):
 npm run rollout:dry-run
 
 # Run governed pipeline:
 npm run rollout
 ```
 
-```
-====================================================
-🛡️ GOVERNED EXPERIMENT ROLLOUT ENGINE
-====================================================
-1. Checking Minimum Sample Size Constraint:
-   • Current exposures: 201 -> ✓ Satisfied.
+---
 
-2. Evaluating Bayesian Statistical Significance:
-   • Leading Arm: Control ("Get Started") (85.0% Win Prob)
-   • Target Threshold: 95.0%
-   ❌ BLOCKED: Current probability (85%) does not reach 95% significance.
-   Reason: 95% Credible Interval spans zero [-29.6%, +9.1%]. Premature rollout prevented.
-```
+## Deployment Guide
+
+Deploy DataFlow to a public container host in under two minutes:
+
+### Deploy to Render
+1. Fork or push this repository to your GitHub account.
+2. In [Render Dashboard](https://dashboard.render.com), click **New +** ➔ **Web Service**.
+3. Select this repository. Set the runtime to **Node** (or use the included `Dockerfile`).
+4. Add the environment variable:
+   - `FLAGSMITH_ENVIRONMENT_KEY` = `i9DYkVgUwWmiDsvJEA2nFx`
+   - `PORT` = `3000`
+5. Click **Deploy Web Service**.
 
 ---
 
-## 📊 Live Verification Suite
+## Limitations and Next Steps
 
-Judges can verify the entire test suite, assignment determinism, and SRM calculations locally:
-
-```bash
-# Run all unit & determinism tests:
-npm test
-
-# Run SRM goodness-of-fit diagnostic:
-npm run srm
-
-# Run end-to-end SDK security & API audit:
-npm run audit
-
-# Generate an automated markdown report from API data:
-npm run report
-```
-
----
-
-## 🚀 Running the Web Application
-
-### Local Setup
-```bash
-# 1. Install dependencies
-npm install
-
-# 2. Configure environment (pre-configured)
-# FLAGSMITH_ENVIRONMENT_KEY=i9DYkVgUwWmiDsvJEA2nFx
-# PORT=3000
-
-# 3. Start the server
-npm run server
-```
-Open **[http://localhost:3000](http://localhost:3000)**. 
-- Use the **🧪 Flagsmith Inspector HUD** in the lower-right to inspect your active variant, re-roll your identity, or simulate traffic.
-- Click the CTA button to test the two-stage funnel (`button_click` ➔ `signup_completed`).
-
-### Docker Setup
-```bash
-docker build -t dataflow-experiment .
-docker run -p 3000:3000 --env-file .env dataflow-experiment
-```
-
----
-
-## ⚠️ Limitations & Next Steps
-
-Honest constraints of this submission:
-1. **Sample Size & Power:** With $N=201$ visitors, the statistical test has wide credible intervals (`[-29.6%, +9.1%]`). To detect a true $\pm 10\%$ lift with 80% power at a 10% baseline CTR, the test requires approximately 2,500 visitors per variant.
-2. **Simulated Traffic Disclosure:** While real visitors can interact with `server.js`, the primary benchmark dataset was generated using `simulate.js` to demonstrate Flagsmith's warehouse integration within the hackathon timeline.
+1. **Sample Size & Precision:** With $N=201$ visitors in the initial pipeline validation, the credible interval is wide (`[-29.6%, +9.1%]`). Detecting a true $+20\%$ relative lift at a realistic 10% baseline CTR requires approximately 3,840 visitors per arm.
+2. **Warehouse Segregation:** In an enterprise production architecture, synthetic pipeline tests should run against an isolated Staging environment, keeping the Production warehouse strictly reserved for genuine user traffic.
 3. **Next Steps:**
-   - Deploying to a public edge runtime (Fly.io / Render) with geolocation traits.
-   - Connecting an external Databricks or ClickHouse warehouse to query raw event telemetry with custom dbt models.
-   - Implementing multi-armed bandit (MAB) allocation to minimize regret dynamically.
+   - Accumulate live production traffic following the pre-registered plan in [PREREGISTRATION.md](PREREGISTRATION.md).
+   - Evaluate secondary guardrail metric (`signup_completed`) against click-through rates to detect potential post-click bounce effects.
 
 ---
 
-## 🎬 2-Minute Demo Video Walkthrough Guide
+## Demo Video
 
-When recording the submission video, follow this exact structure:
-1. **Problem & Hypothesis (0:00–0:30):** Introduce the business question—testing *"Start Free Trial"* vs *"Get Started"* to optimize SaaS conversion without guessing.
-2. **Live Application (0:30–1:10):** Show `http://localhost:3000`. Demonstrate the button variant and the floating Inspector HUD. Click **"Re-roll Identity"** to demonstrate deterministic bucketing. Click the button to show the two-step signup modal.
-3. **Flagsmith Dashboard (1:10–1:45):** Open the [Flagsmith Experiment Dashboard](https://app.flagsmith.com/project/56827/environment/i9DYkVgUwWmiDsvJEA2nFx/experiments/1457). Point out the 201 enrolled identities, the 85% Control win probability, and the Bayesian Credible Interval.
-4. **Governed Automation & Conclusion (1:45–2:15):** Run `npm run rollout:dry-run` in the terminal to demonstrate how the automated governance engine prevents rolling out a premature winner until the credible interval clears zero.
+- **Video Link:** `[Watch the 2-Minute Demo Video Walkthrough (Loom / YouTube) ↗](#)`
+- Covers the core problem, pre-registered hypothesis, live application walkthrough, deterministic identity re-rolling, Flagsmith Cloud dashboard analysis, and governed rollout blocking.
 
 ---
 
-<div align="center">
-Built with empirical rigor for <b>Toggle Wars: The Flagsmith Experimentation Hackathon</b>.
-</div>
+Built for **Toggle Wars: The Flagsmith Experimentation Hackathon**.

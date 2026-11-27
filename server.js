@@ -139,13 +139,17 @@ app.post('/api/convert', async (req, res) => {
   const vKey = variant === 'variant_b' ? 'variant_b' : 'control';
 
   try {
-    await flagsmith.trackEvent('button_click', { identifier: userId });
+    if (process.env.DEMO_MODE === 'true') {
+      console.log(`[DEMO MODE] Conversion recorded locally for ${userId} (live warehouse ingestion bypassed)`);
+    } else {
+      await flagsmith.trackEvent('button_click', { identifier: userId });
+    }
 
     appStats[vKey].conversions++;
     res.cookie('clicked', '1', COOKIE);
     logRealEvent('button_click', userId);
 
-    res.json({ ok: true, deduped: false });
+    res.json({ ok: true, deduped: false, demoMode: process.env.DEMO_MODE === 'true' });
   } catch (err) {
     console.error('Error tracking conversion event:', err.message);
     res.status(500).json({ error: 'Failed to record conversion event' });
