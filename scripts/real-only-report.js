@@ -264,7 +264,24 @@ function generateRealOnlyReport(options = {}) {
 }
 
 if (require.main === module) {
-  generateRealOnlyReport();
+  // Support CLI arguments for Sunday checkpoint:
+  // e.g. node scripts/real-only-report.js --cum-control-n=180 --cum-control-k=25 --cum-variant-n=175 --cum-variant-k=30
+  const args = process.argv.slice(2);
+  let options = {};
+  let cumControlN, cumControlK, cumVariantN, cumVariantK;
+  for (const arg of args) {
+    if (arg.startsWith('--cum-control-n=')) cumControlN = parseInt(arg.split('=')[1], 10);
+    if (arg.startsWith('--cum-control-k=')) cumControlK = parseInt(arg.split('=')[1], 10);
+    if (arg.startsWith('--cum-variant-n=')) cumVariantN = parseInt(arg.split('=')[1], 10);
+    if (arg.startsWith('--cum-variant-k=')) cumVariantK = parseInt(arg.split('=')[1], 10);
+  }
+  if (!isNaN(cumControlN) && !isNaN(cumVariantN)) {
+    options.cumulative = {
+      control: { exposures: cumControlN, conversions: cumControlK || 0 },
+      variant_b: { exposures: cumVariantN, conversions: cumVariantK || 0 },
+    };
+  }
+  generateRealOnlyReport(options);
 }
 
 module.exports = {

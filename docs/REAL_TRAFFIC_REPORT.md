@@ -1,6 +1,6 @@
 # Real-Traffic Telemetry & Independent Bayesian Report
 
-**Evaluation Timestamp:** Fri, 27 Nov 2026 20:22:10 GMT  
+**Evaluation Timestamp:** Fri, 27 Nov 2026 20:29:12 GMT  
 **Analytical Framework:** Independent Beta-Binomial conjugate posterior simulation with dual-snapshot baseline subtraction  
 **Simpson's Paradox Guardrail:** Phase 5 (50/50 balanced allocation) is the **primary analysis**. Phase 2 (85/15 allocation) is partitioned and reported separately as historical context to avoid mixing differing time periods.
 
@@ -45,8 +45,8 @@
 - **Phase 5 Empirical Rates:**
   - Control: **0.0%** (0/0)
   - Variant B: **0.0%** (0/0)
-- **Posterior Relative Lift (Mean):** `906.0%`
-- **95% Credible Interval:** `[-95.2%, +1913.1%]`
+- **Posterior Relative Lift (Mean):** `478.3%`
+- **95% Credible Interval:** `[-94.9%, +1949.2%]`
 
 ---
 
