@@ -1,0 +1,61 @@
+require('dotenv').config();
+const { Flagsmith } = require('@flagsmith/nodejs');
+const { calculateSRM } = require('../scripts/srm-check');
+const assert = require('assert');
+
+async function runTestSuite() {
+  console.log('====================================================');
+  console.log('🧪 EXPERIMENT RIGOR & VALIDITY TEST SUITE');
+  console.log('====================================================\n');
+
+  const envKey = process.env.FLAGSMITH_ENVIRONMENT_KEY;
+  assert(envKey, 'FLAGSMITH_ENVIRONMENT_KEY must be defined');
+
+  const flagsmith = new Flagsmith({
+    environmentKey: envKey,
+    enableEvents: true,
+  });
+
+  // TEST 1: Identity Assignment Stability (Determinism)
+  console.log('TEST 1: Assignment Determinism (Same Identity Always Gets Same Variant)');
+  const testId = `stability_test_${Date.now()}`;
+  const firstEval = await flagsmith.getExperimentFlag('button_copy_test', testId);
+  const secondEval = await flagsmith.getExperimentFlag('button_copy_test', testId);
+  const thirdEval = await flagsmith.getExperimentFlag('button_copy_test', testId);
+
+  assert.strictEqual(firstEval.value, secondEval.value, 'Second evaluation should match first');
+  assert.strictEqual(secondEval.value, thirdEval.value, 'Third evaluation should match second');
+  console.log(`  ✓ Identity "${testId}" consistently received "${firstEval.value}" across 3 consecutive evaluations.\n`);
+
+  // TEST 2: Sample Ratio Mismatch (SRM) Mathematical Engine
+  console.log('TEST 2: SRM Mathematical Validation');
+  // Balanced 50/50 test
+  const balancedResult = calculateSRM(500, 500, 0.50);
+  assert.strictEqual(balancedResult.srmDetected, false, '500 vs 500 must not trigger SRM');
+  assert.strictEqual(balancedResult.chiSquare, 0, 'Chi-square of 500 vs 500 must be 0');
+
+  // Severely skewed test
+  const skewedResult = calculateSRM(700, 300, 0.50);
+  assert.strictEqual(skewedResult.srmDetected, true, '700 vs 300 must trigger SRM');
+  assert(skewedResult.pValue < 0.0001, 'p-value should be extremely small');
+  console.log('  ✓ SRM chi-square calculations mathematically verified for both null and alternative hypotheses.\n');
+
+  // TEST 3: Fail-safe Fallback Verification
+  console.log('TEST 3: Fail-Safe Fallback Verification');
+  // Querying non-existent flag should return disabled fallback without throwing
+  const fallbackFlag = await flagsmith.getExperimentFlag('non_existent_flag_xyz', testId);
+  assert.strictEqual(fallbackFlag.enabled, false, 'Non-existent flag should be disabled by default');
+  console.log('  ✓ Client safely handles undefined/missing flags without throwing fatal exceptions.\n');
+
+  // Clean shutdown
+  await flagsmith.close();
+
+  console.log('====================================================');
+  console.log('🎉 ALL RIGOR TESTS PASSED SUCCESSFULLY (3/3)');
+  console.log('====================================================');
+}
+
+runTestSuite().catch(err => {
+  console.error('Test suite failed:', err);
+  process.exit(1);
+});

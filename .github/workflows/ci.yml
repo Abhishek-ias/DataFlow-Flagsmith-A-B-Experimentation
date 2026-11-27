@@ -1,0 +1,40 @@
+name: Experiment Rigor & Code Quality CI
+
+on:
+  push:
+    branches: [ master, main ]
+  pull_request:
+    branches: [ master, main ]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Verify JavaScript syntax
+        run: |
+          node -c server.js
+          node -c demo.js
+          node -c simulate.js
+          node -c scripts/srm-check.js
+          node -c scripts/auto-rollout.js
+
+      - name: Run Sample Ratio Mismatch diagnostic
+        run: npm run srm
+
+      - name: Run Unit & Determinism Test Suite
+        env:
+          FLAGSMITH_ENVIRONMENT_KEY: ${{ secrets.FLAGSMITH_ENVIRONMENT_KEY || 'i9DYkVgUwWmiDsvJEA2nFx' }}
+        run: npm test

@@ -6,10 +6,14 @@
   "scripts": {
     "start": "node server.js",
     "server": "node server.js",
-    "test": "node scripts/verify-all.js",
-    "demo": "node demo.js",
+    "test": "node test/experiment.test.js",
+    "audit": "node scripts/verify-all.js",
+    "srm": "node scripts/srm-check.js",
+    "report": "node scripts/fetch-results.js",
     "simulate": "node simulate.js",
-    "rollout": "node scripts/auto-rollout.js"
+    "simulate:realistic": "node scripts/simulate-realistic.js",
+    "rollout": "node scripts/auto-rollout.js",
+    "rollout:dry-run": "node scripts/auto-rollout.js --dry-run"
   },
   "dependencies": {
     "@flagsmith/nodejs": "^9.1.0",
