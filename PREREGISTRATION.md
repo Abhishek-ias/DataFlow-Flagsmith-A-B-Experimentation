@@ -70,3 +70,13 @@ Data collection will proceed until the interim checkpoint or full sample complet
   2. The primary evaluation window (Phase 5) commenced at **28 Nov 2026, 00:30 IST**—strictly *after* the original pre-registration commit.
   3. Amendment 1 was formally committed to version control at **28 Nov 2026, 01:53 IST** (commit `e1e2268`), when the dashboard showed 0 Phase 5 visitors at its 01:45 IST refresh, so no outcome data could have influenced the analysis plan.
 - **Methodological Rationale (Simpson's Paradox Prevention):** Phase 2 operated at 85/15, resulting in 9 Control and 0 Variant B exposures. Pooling Phase 2 with Phase 5 would compare Control over two distinct time periods against Variant B over one, creating the exact conditions for Simpson's paradox. Primary evaluation is therefore strictly confined to the balanced Phase 5 period.
+
+### Amendment 2: Formal Exclusion of Developer Verification Traffic from Primary Evaluation
+- **Timestamp of Decision:** 28 November 2026, 02:45 IST (formally committed prior to examining post-migration Phase 5 organic outcomes).
+- **Specification:** Developer verification sessions conducted on the live production services (including the 4 exposures and 3 clicks generated on the replacement `-1` service at 02:25 IST during routing, cookie validation, and deduplication testing) are formally excluded from the primary real-visitor evaluation dataset.
+- **Timing & Epistemic Validity:** 
+  1. The exclusion rule is established and committed before public traffic accumulates on the replacement service.
+  2. The exclusion is determined strictly by actor identity (engineering verification from internal developer environments), not by the variant assigned or conversion outcome.
+- **Accounting & Data Integrity:**
+  - In Flagsmith Cloud's cumulative warehouse counters, these internal verification requests appear under Control (4 exposures, 3 conversions).
+  - The independent evaluation engine (`scripts/real-only-report.js`) explicitly accounts for both Snapshot 2 and these pre-declared internal verification tests ($N_{\text{organic}} = N_{\text{cum}} - N_{\text{Snapshot 2}} - N_{\text{internal}}$) to guarantee that reported Phase 5 metrics reflect 100% organic visitor behavior.

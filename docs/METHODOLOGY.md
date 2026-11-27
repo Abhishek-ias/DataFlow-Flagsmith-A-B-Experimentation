@@ -95,11 +95,11 @@ $$P(X = 0 \mid N = 9, p = 0.15) = (0.85)^9 \approx 0.2316 \quad (23.2\%)$$
    - Contributors are strictly prohibited from browsing the production Render URL during the live evaluation window to preserve real-traffic purity.
 
 4. **Service Migration & Telemetry Continuity (28 Nov, ~02:00 to 02:23 IST):**
-   - **Infrastructure Event:** The original Render service was suspended at approximately 02:00 IST due to free-tier account instance-hour constraints (`x-render-routing: suspend-by-user`).
+   - **Infrastructure Event:** The original Render web service was suspended at approximately 02:00 IST via a dashboard/account action (`x-render-routing: suspend-by-user`, root cause not confirmed).
    - **Replacement Service:** The replacement production web service was deployed and went live at **02:23 IST on 28 Nov 2026** at `https://dataflow-flagsmith-a-b-experimentation-1.onrender.com`.
    - **Same Environment & Experiment:** Both services are configured with the identical `FLAGSMITH_ENVIRONMENT_KEY` and write to the exact same Flagsmith Cloud experiment (`#1457`), feature flag (`button_copy_test`), and metric (`#1515`). `DEMO_MODE` is strictly disabled (`demoMode: false`).
-   - **Absence of Allocation Bias:** The ~23-minute suspended interval affected both variants identically. While this explains the low visitor count ($N$) during the overnight window, it introduces zero statistical bias into the comparison. Phase 5 primary analysis counts every visitor from 00:30 IST onward across both service instances.
-   - **Verification Smoke Test:** At 02:25 IST, an internal verification check confirmed end-to-end telemetry (identity `e7326105-59af-46e1-b278-a8e8d111f9be` evaluated to Control, with 1 click). This visit is formally logged as an internal smoke test.
+   - **Absence of Allocation Bias:** The ~23-minute suspended interval affected both variants identically. While this explains the low visitor count ($N$) during the overnight window, it introduces zero statistical bias into the comparison. Phase 5 primary analysis counts organic visitors across the active operational window.
+   - **Verification Smoke Tests & Amendment 2:** At 02:25 IST, developer verification checks were conducted on the new service to validate container routing, cookie persistence, and conversion deduplication (resulting in 4 Control exposures and 3 conversions in server memory). In accordance with Pre-Registration Amendment 2, these internal verification events are formally classified as developer smoke tests and excluded from the organic Phase 5 evaluation dataset.
 
 ---
 

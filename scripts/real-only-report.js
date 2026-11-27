@@ -71,6 +71,15 @@ const SNAPSHOT_2 = {
   total: 210,
 };
 
+// Pre-Registration Amendment 2: Internal Developer Smoke Tests on Replacement Service (02:25 IST)
+// Formally excluded from organic Phase 5 evaluation based on actor identity
+const AMENDMENT_2_INTERNAL_TESTS = {
+  description: 'Developer Verification Traffic on Replacement Service (02:25 IST, Excluded per Amendment 2)',
+  timestamp: '2026-11-28T02:25:00+05:30',
+  control:   { exposures: 4, conversions: 3 },
+  variant_b: { exposures: 0, conversions: 0 },
+};
+
 // Phase 2 Window Net Traffic (85/15 Runtime Allocation Test)
 const PHASE_2_WINDOW = {
   description: 'Phase 2 Runtime Allocation Window (85/15 target)',
@@ -166,15 +175,27 @@ function generateRealOnlyReport(options = {}) {
     variant_b: { exposures: 94,  conversions: 56 },
   };
 
-  // Phase 5 traffic isolated by subtracting Snapshot 2 (at the 50/50 switch)
-  const phase5Control = {
+  // Gross Phase 5 traffic arriving past Snapshot 2 (00:30 IST)
+  const grossPhase5Control = {
     exposures: Math.max(0, cumulative.control.exposures - SNAPSHOT_2.control.exposures),
     conversions: Math.max(0, cumulative.control.conversions - SNAPSHOT_2.control.conversions),
   };
 
-  const phase5Variant = {
+  const grossPhase5Variant = {
     exposures: Math.max(0, cumulative.variant_b.exposures - SNAPSHOT_2.variant_b.exposures),
     conversions: Math.max(0, cumulative.variant_b.conversions - SNAPSHOT_2.variant_b.conversions),
+  };
+
+  // Net Organic Phase 5 traffic: subtracts Amendment 2 internal developer smoke tests (4 exposures, 3 clicks)
+  // If cumulative has not yet ingested the verification tests (or equals Snapshot 2), net remains 0.
+  const phase5Control = {
+    exposures: Math.max(0, grossPhase5Control.exposures - AMENDMENT_2_INTERNAL_TESTS.control.exposures),
+    conversions: Math.max(0, grossPhase5Control.conversions - AMENDMENT_2_INTERNAL_TESTS.control.conversions),
+  };
+
+  const phase5Variant = {
+    exposures: Math.max(0, grossPhase5Variant.exposures - AMENDMENT_2_INTERNAL_TESTS.variant_b.exposures),
+    conversions: Math.max(0, grossPhase5Variant.conversions - AMENDMENT_2_INTERNAL_TESTS.variant_b.conversions),
   };
 
   const totalPhase5Exposures = phase5Control.exposures + phase5Variant.exposures;
@@ -184,11 +205,12 @@ function generateRealOnlyReport(options = {}) {
   console.log('===============================================================\n');
 
   console.log('1. TIMELINE & PARTITIONED ACCOUNTING:');
-  console.log(`   • Snapshot 1 (Phase 1 Synthetic Baseline, 21:20 IST): 201 exposures (107 Control / 94 Variant B)`);
-  console.log(`   • Phase 2 Window (85/15 Target, 21:41 - 00:30 IST):    9 exposures (9 Control / 0 Variant B)`);
+  console.log(`   • Snapshot 1 (Phase 1 Synthetic Baseline, 21:20 IST):       201 exposures (107 Control / 94 Variant B)`);
+  console.log(`   • Phase 2 Window (85/15 Target, 21:41 - 00:30 IST):          9 exposures (9 Control / 0 Variant B)`);
   console.log(`     └─ Timing note: 4 of the 9 exposures arrived prior to PREREGISTRATION commit (internal smoke tests).`);
-  console.log(`   • Snapshot 2 (Cumulative at 50/50 Switch, 00:30 IST):  210 exposures (116 Control / 94 Variant B)`);
-  console.log(`   • Phase 5 Primary Analysis (50/50 Target):             ${totalPhase5Exposures} exposures (${phase5Control.exposures} Control / ${phase5Variant.exposures} Variant B)\n`);
+  console.log(`   • Snapshot 2 (Cumulative at 50/50 Switch, 00:30 IST):        210 exposures (116 Control / 94 Variant B)`);
+  console.log(`   • Developer Smoke Tests (02:25 IST, per Amendment 2):        4 exposures (4 Control / 0 Variant B, 3 clicks)`);
+  console.log(`   • Phase 5 Primary Organic Analysis (50/50 Target):           ${totalPhase5Exposures} exposures (${phase5Control.exposures} Control / ${phase5Variant.exposures} Variant B)\n`);
 
   // SRM Analysis
   console.log('2. SAMPLE RATIO MISMATCH (SRM) AUDIT:');
@@ -198,7 +220,7 @@ function generateRealOnlyReport(options = {}) {
   console.log(`   • Exact Binomial P(X=0 | p=0.15): ${(exactP0 * 100).toFixed(2)}%`);
   console.log(`   • Status: Too few visitors for chi-square asymptotics (E_variant < 5); consistent with random draw.`);
 
-  console.log('\n   Phase 5 Primary Analysis (50/50 Balanced Target):');
+  console.log('\n   Phase 5 Primary Organic Analysis (50/50 Balanced Target):');
   const srmPhase5 = calculateSRM(phase5Control.exposures, phase5Variant.exposures, 0.50);
   console.log(`   • Observed: ${srmPhase5.observed.control} Control / ${srmPhase5.observed.variant_b} Variant B (Total: ${srmPhase5.total})`);
   console.log(`   • Status: ${srmPhase5.total < 10 ? 'Accumulating public traffic toward Sunday interim checkpoint.' : (srmPhase5.srmDetected ? 'ALERT (Biased)' : 'PASSED')}\n`);
@@ -214,7 +236,7 @@ function generateRealOnlyReport(options = {}) {
   );
 
   if (bayesPhase5.isPriorOnly) {
-    console.log('   • Status: No Phase 5 visitors recorded yet (0 net visitors past Snapshot 2).');
+    console.log('   • Status: No organic Phase 5 visitors recorded yet (0 net organic visitors).');
     console.log('   • Inference: Empirical Bayesian rates and credible intervals will compute once visitor data arrives.\n');
   } else {
     console.log(`   • Phase 5 Control Empirical CTR:   ${(bayesPhase5.empiricalControlRate * 100).toFixed(1)}% (${phase5Control.conversions}/${phase5Control.exposures})`);
@@ -227,7 +249,7 @@ function generateRealOnlyReport(options = {}) {
   // Section 3 Markdown
   let section3Md;
   if (bayesPhase5.isPriorOnly) {
-    section3Md = `*Status: No Phase 5 visitors recorded yet (0 net visitors past Snapshot 2 as of ${new Date().toUTCString()}). Empirical conversion rates and credible intervals will compute once visitor data accumulates.*`;
+    section3Md = `*Status: No organic Phase 5 visitors recorded yet (0 net visitors past Snapshot 2 and internal tests as of ${new Date().toUTCString()}). Empirical conversion rates and credible intervals will compute once organic visitor data accumulates.*`;
   } else {
     section3Md = `*Prior Specification: Uniform flat prior $Beta(1, 1)$.*
 
@@ -255,14 +277,16 @@ function generateRealOnlyReport(options = {}) {
 | **Snapshot 1** | Phase 1 Synthetic Baseline (27 Nov, 21:20 IST) | 107 | 71 | 94 | 56 | **201** | 50/50 (Simulated) |
 | **Phase 2 Window** | Runtime Reallocation Window (21:41 ➔ 00:30 IST) | 9 | 2 | 0 | 0 | **9** | 85/15 (Runtime Test) |
 | **Snapshot 2** | Cumulative Baseline at 50/50 Switch (00:30 IST) | 116 | 73 | 94 | 56 | **210** | Reference Snapshot |
+| **Developer Tests** | Migration Smoke Tests (02:25 IST, per Amendment 2) | 4 | 3 | 0 | 0 | **4** | Excluded |
 | **Cumulative Telemetry** | Flagsmith Cloud Warehouse (Current) | ${cumulative.control.exposures} | ${cumulative.control.conversions} | ${cumulative.variant_b.exposures} | ${cumulative.variant_b.conversions} | **${cumulative.control.exposures + cumulative.variant_b.exposures}** | Pooled |
-| **Phase 5 Primary** | **Net Balanced Traffic ($N_{\\text{cum}} - N_{\\text{Snapshot 2}}$)** | **${phase5Control.exposures}** | **${phase5Control.conversions}** | **${phase5Variant.exposures}** | **${phase5Variant.conversions}** | **${totalPhase5Exposures}** | **50/50 Balanced** |
+| **Phase 5 Organic** | **Net Organic Traffic ($N_{\\text{cum}} - N_{\\text{Snap 2}} - N_{\\text{Internal}}$)** | **${phase5Control.exposures}** | **${phase5Control.conversions}** | **${phase5Variant.exposures}** | **${phase5Variant.conversions}** | **${totalPhase5Exposures}** | **50/50 Balanced** |
 
 ### Timing, Telemetry Latency & Smoke Test Disclosures
 1. **Dashboard Refresh Timestamp:** Snapshot 2 was recorded at wall-clock 00:30 IST on 28 Nov, reflecting Flagsmith Cloud telemetry processed and settled up to **00:25 IST** (due to warehouse ingestion latency). Phase 5 strictly counts events accumulating after this boundary.
 2. **Phase 2 Internal Smoke Tests & Clicks:** Render deployment went live at 22:45 IST; \`PREREGISTRATION.md\` was formally committed at 23:48 IST. Of the 9 Phase 2 exposures, **4 were internal deployment smoke tests** (verifying cookie issuance, bot filtering, and conversion deduplication endpoints), and **both (2) Phase 2 clicks were internal tests** validating the deduplication mechanism. The remaining 5 visits (0 clicks) were early external visits arriving prior to the Phase 5 50/50 rebalance.
-3. **Team Testing Guardrail:** Internal contributors test strictly with \`DEMO_MODE=true\` in local environments. Team members are instructed not to browse the production Render URL during the live evaluation window to avoid distorting organic real-traffic counts.
-4. **Simpson's Paradox Prevention:** Because Phase 2 operated at 85/15 with 0 Variant B exposures, pooling Phase 2 with Phase 5 would compare Control exposures from two distinct periods against Variant B from one. We strictly partition the analysis and report **Phase 5 as the primary evaluation**.
+3. **Amendment 2 Developer Verification Exclusion:** At 02:25 IST on 28 Nov, 4 developer smoke test visits (3 clicks) were conducted on the replacement Render instance to verify container routing and conversion deduplication. In accordance with Pre-Registration Amendment 2, these internal tests are explicitly partitioned and excluded from organic Phase 5 evaluation based on actor identity.
+4. **Team Testing Guardrail:** Internal contributors test strictly with \`DEMO_MODE=true\` in local environments. Team members are instructed not to browse the production Render URL during the live evaluation window to avoid distorting organic real-traffic counts.
+5. **Simpson's Paradox Prevention:** Because Phase 2 operated at 85/15 with 0 Variant B exposures, pooling Phase 2 with Phase 5 would compare Control exposures from two distinct periods against Variant B from one. We strictly partition the analysis and report **Phase 5 as the primary evaluation**.
 
 ---
 
@@ -325,4 +349,5 @@ module.exports = {
   SNAPSHOT_1,
   SNAPSHOT_2,
   PHASE_2_WINDOW,
+  AMENDMENT_2_INTERNAL_TESTS,
 };
