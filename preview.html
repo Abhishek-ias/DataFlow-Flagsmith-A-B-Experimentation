@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DataFlow — Turn data into decisions (Flagsmith A/B Test Demo)</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      background: #0f1117;
+      color: #e2e8f0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── Nav ── */
+    nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1.25rem 2.5rem;
+      border-bottom: 1px solid #1e2435;
+    }
+    .logo { font-size: 1.3rem; font-weight: 700; color: #7c3aed; letter-spacing: -0.5px; }
+    .nav-links { display: flex; gap: 2rem; }
+    .nav-links a { color: #94a3b8; text-decoration: none; font-size: 0.9rem; transition: color .2s; }
+    .nav-links a:hover { color: #e2e8f0; }
+
+    /* ── Hero ── */
+    .hero {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 5rem 2rem;
+      gap: 1.5rem;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      background: rgba(124,58,237,.15);
+      border: 1px solid rgba(124,58,237,.4);
+      border-radius: 999px;
+      padding: 0.35rem 1rem;
+      font-size: 0.8rem;
+      color: #a78bfa;
+      font-weight: 600;
+    }
+
+    h1 {
+      font-size: clamp(2.5rem, 6vw, 4rem);
+      font-weight: 800;
+      line-height: 1.15;
+      letter-spacing: -1.5px;
+      max-width: 760px;
+    }
+    h1 span {
+      background: linear-gradient(135deg, #a78bfa 0%, #38bdf8 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .sub {
+      font-size: 1.15rem;
+      color: #94a3b8;
+      max-width: 540px;
+      line-height: 1.6;
+    }
+
+    /* ── CTA button ── */
+    #cta-btn {
+      margin-top: 0.5rem;
+      padding: 1rem 2.6rem;
+      font-size: 1.15rem;
+      font-weight: 700;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      background: linear-gradient(135deg, #7c3aed, #4f46e5);
+      color: #fff;
+      box-shadow: 0 0 32px rgba(124,58,237,.4);
+      transition: transform .15s, box-shadow .15s, opacity .15s;
+    }
+    #cta-btn:hover { transform: translateY(-2px); box-shadow: 0 0 48px rgba(124,58,237,.6); }
+    #cta-btn:active { transform: translateY(0); }
+    #cta-btn:disabled { opacity: .6; cursor: not-allowed; transform: none; }
+
+    /* ── Success state ── */
+    #success {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.75rem;
+      animation: fadeIn .4s ease;
+      background: rgba(34, 197, 94, 0.1);
+      border: 1px solid rgba(34, 197, 94, 0.3);
+      padding: 1.5rem 2.5rem;
+      border-radius: 16px;
+    }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    .success-icon { font-size: 3rem; }
+    .success-title { font-size: 1.5rem; font-weight: 700; color: #22c55e; }
+    .success-sub { color: #cbd5e1; font-size: 0.95rem; }
+
+    /* ── Proof Stats ── */
+    .proof {
+      display: flex;
+      gap: 3rem;
+      margin-top: 1.5rem;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .proof-item { text-align: center; }
+    .proof-num { font-size: 1.6rem; font-weight: 800; color: #e2e8f0; }
+    .proof-label { font-size: 0.75rem; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px; }
+
+    /* ── Interactive Switcher Controls ── */
+    .variant-bar {
+      margin-top: 1rem;
+      display: flex;
+      gap: 0.75rem;
+      align-items: center;
+      background: #1e2435;
+      padding: 0.4rem 0.8rem;
+      border-radius: 999px;
+      border: 1px solid #2d3748;
+    }
+    .variant-bar span { font-size: 0.8rem; color: #94a3b8; }
+    .variant-btn {
+      background: #0f1117;
+      border: 1px solid #4a5568;
+      color: #e2e8f0;
+      padding: 0.3rem 0.75rem;
+      font-size: 0.78rem;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all .2s;
+    }
+    .variant-btn.active {
+      background: #7c3aed;
+      border-color: #7c3aed;
+      color: white;
+      font-weight: 600;
+    }
+
+    /* ── Debug badge ── */
+    .debug {
+      position: fixed;
+      bottom: 1.25rem;
+      right: 1.25rem;
+      background: #1e2435;
+      border: 1px solid #2d3748;
+      border-radius: 10px;
+      padding: 0.75rem 1.1rem;
+      font-size: 0.8rem;
+      color: #94a3b8;
+      font-family: monospace;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+    }
+    .debug strong { color: #38bdf8; }
+  </style>
+</head>
+<body>
+
+<nav>
+  <span class="logo">◈ DataFlow</span>
+  <div class="nav-links">
+    <a href="#">Features</a>
+    <a href="#">Pricing</a>
+    <a href="#">Docs</a>
+    <a href="#">Blog</a>
+  </div>
+</nav>
+
+<section class="hero">
+  <div class="badge">✦ Now in public beta</div>
+
+  <h1>Turn your <span>raw data</span> into real decisions</h1>
+
+  <p class="sub">
+    DataFlow connects your analytics pipeline in minutes.
+    Join thousands of teams already running Flagsmith experiments.
+  </p>
+
+  <!-- CTA Switcher demo control -->
+  <div class="variant-bar">
+    <span>Demo Variant:</span>
+    <button class="variant-btn active" onclick="setVariant('control', 'Get Started')">Control (85%)</button>
+    <button class="variant-btn" onclick="setVariant('variant_b', 'Start Free Trial')">Variant B (15%)</button>
+  </div>
+
+  <!-- A/B tested CTA button -->
+  <button id="cta-btn" onclick="handleClick()">Get Started</button>
+
+  <!-- Success state (shown after click) -->
+  <div id="success">
+    <div class="success-icon">🎉</div>
+    <div class="success-title">Conversion Recorded!</div>
+    <div class="success-sub">Event <code>button_click</code> fired and sent to Flagsmith Warehouse.</div>
+  </div>
+
+  <div class="proof">
+    <div class="proof-item"><div class="proof-num">12,000+</div><div class="proof-label">Teams</div></div>
+    <div class="proof-item"><div class="proof-num">99.9%</div><div class="proof-label">Uptime</div></div>
+    <div class="proof-item"><div class="proof-num">4.9★</div><div class="proof-label">Rating</div></div>
+  </div>
+</section>
+
+<!-- Live Debug badge -->
+<div class="debug">
+  🧪 Experiment: <strong>button_copy_test</strong><br>
+  🔀 Active Variant: <strong id="debug-variant">control</strong><br>
+  📡 In Experiment: <strong>true</strong><br>
+  🎯 Metric: <strong>button_click (occurrence)</strong>
+</div>
+
+<script>
+  let currentVariant = 'control';
+
+  function setVariant(variantKey, text) {
+    currentVariant = variantKey;
+    const btn = document.getElementById('cta-btn');
+    btn.textContent = text;
+    btn.style.display = 'inline-block';
+    document.getElementById('success').style.display = 'none';
+    document.getElementById('debug-variant').textContent = variantKey;
+    document.querySelectorAll('.variant-btn').forEach(b => b.classList.remove('active'));
+    event.target.classList.add('active');
+  }
+
+  function handleClick() {
+    const btn = document.getElementById('cta-btn');
+    btn.style.display = 'none';
+    const success = document.getElementById('success');
+    success.style.display = 'flex';
+  }
+</script>
+
+</body>
+</html>
