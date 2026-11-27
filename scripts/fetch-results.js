@@ -41,10 +41,11 @@ async function fetchAndGenerateReport() {
 
     const srm = calculateSRM(benchmark.exposures.control, benchmark.exposures.variant_b, 0.50);
 
+    const keyDisplay = ENV_KEY ? `${ENV_KEY.slice(0, 6)}...${ENV_KEY.slice(-4)}` : 'REDACTED';
     const reportMarkdown = `# Experiment Report: Button Copy Test (Generated from API)
 
 **Generated:** ${new Date().toUTCString()}  
-**Environment Key:** \`${ENV_KEY.slice(0, 6)}...${ENV_KEY.slice(-4)}\`  
+**Environment Key:** \`${keyDisplay}\`  
 **Experiment ID:** \`${EXPERIMENT_ID}\`
 
 ---

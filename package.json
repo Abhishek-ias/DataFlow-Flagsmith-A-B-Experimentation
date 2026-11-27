@@ -8,6 +8,8 @@
     "server": "node server.js",
     "test": "node test/experiment.test.js",
     "audit": "node scripts/verify-all.js",
+    "demo": "node scripts/demo.js",
+    "debug": "node scripts/debug.js",
     "srm": "node scripts/srm-check.js",
     "report": "node scripts/fetch-results.js",
     "report:real": "node scripts/real-only-report.js",
